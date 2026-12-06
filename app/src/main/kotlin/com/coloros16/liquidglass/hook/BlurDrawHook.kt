@@ -790,6 +790,9 @@ object BlurDrawHook {
         val srcRect: RectF,
         /** 掩码区域（null=无裁剪）；变化 → 重设 uniform（侧滑按钮动效期间按钮尺寸/扩张区变化） */
         val maskRect: RectF? = null,
+        val maskCornerRadius: Float = 0f,
+        val maskOffsetX: Float = 0f,
+        val maskOffsetY: Float = 0f,
         /** [CONIC] 本体角开关（uniform 变化检测；corner 反射变化 → 重设 uCornerIsConic/uCornerWeight） */
         val cornerIsConic: Boolean = false,
         /** [CONIC] 本体角权重（uniform 变化检测） */
@@ -815,7 +818,7 @@ object BlurDrawHook {
          *  禁用轻量分支走全量 setUniforms 重设 uTilt；归零（动画结束/开关关/省电）同样靠它把 uTilt 清 0。 */
         val tilt: Float = 0f,
         /** uSourceLowRes 绑定档位（快照每轴缩小倍数 4/8/16；σ 分档检测 + 轻量分支 rect 折算依据） */
-        val lowResDiv: Int = 4,
+        val lowResDiv: Int = 0,
     )
 
     // ------------------------------------------------------------ 整屏快照背景源（doc/spec/07 + 2026-08-13 组合方案）
@@ -910,8 +913,8 @@ object BlurDrawHook {
     private val captureInFlightIds = ConcurrentHashMap.newKeySet<Int>()
 
     /** [2026-08-14 spec/56] 主线程抓屏失败重试 postDelayed 单飞守卫（防重试与每帧触发重复堆积 post）。 */
-    @Volatile
-    private var captureRetryPosted = false
+    private data class CaptureRetry(val scene: Long, val at: Long)
+    private val scheduledCaptureRetry = java.util.concurrent.atomic.AtomicReference<CaptureRetry>()
 
     /** [2026-08-14 spec/56] 快照就绪后的文字亮度全图扫描（原 worker 内联，540×1200 IntArray 2.6MB getPixels）
      *  拆为后台单飞执行（主线程直接抓屏时同步扫会卡 ANR）——单飞防并发扫描。
@@ -1497,7 +1500,7 @@ object BlurDrawHook {
                         if (action == android.content.Intent.ACTION_TIME_TICK ||
                             action == android.content.Intent.ACTION_TIME_CHANGED ||
                             action == android.content.Intent.ACTION_TIMEZONE_CHANGED) {
-                            AodTransitionHook.tickClock()
+                            AodTransitionHook.tickClock(force = action != android.content.Intent.ACTION_TIME_TICK)
                             return
                         }
                         // 缓存置过期 → 下次 isKeyguardLockedNow 强制实测（不直接写死状态值）
@@ -1513,6 +1516,7 @@ object BlurDrawHook {
                         }
                         if (action == android.content.Intent.ACTION_SCREEN_OFF) {
                             screenInteractive = false
+                            captureStartup.reset()
                             shadeWallpaper.reset()
                             captureEpoch++
                             // Never expose pre-lock app content to native AOD/lockscreen draws.
@@ -2354,7 +2358,14 @@ object BlurDrawHook {
     @Volatile private var bannerRequiredCaptureEpoch = Long.MIN_VALUE
     @Volatile private var islandRequiredCaptureEpoch = Long.MIN_VALUE
     private var lastCaptureStartMs = 0L
+    private var lastCaptureScene = Long.MIN_VALUE
+    private var lastCaptureCostMs = 0L
     private val captureWake = Object()
+    private val captureStartup = CaptureStartup()
+    private val capturePerformance = CapturePerformance()
+    private val captureGpuHint by lazy { CaptureGpuHint() }
+    private data class StartupPreferences(val checkedAt: Long, val enabled: Boolean, val rootBoost: Boolean)
+    @Volatile private var startupPreferences = StartupPreferences(-CAPTURE_PREFS_CACHE_MS, false, false)
     private val captureExecutor = RuntimeWorkPolicy.executor("DreamGlass-capture")
     private val contrastExecutor = RuntimeWorkPolicy.executor("DreamGlass-contrast")
 
@@ -8625,7 +8636,7 @@ object BlurDrawHook {
             renderSource.isSnapshotSource, params)
         source=binding.bitmap;srcRect=binding.sourceRect;params=binding.params
         val shader = obtainShader(id, metaball = entry.metaBall != null)
-        val sourceShader = LiquidGlassShader.createSourceBitmapShader(source)
+        val sourceShader = LiquidGlassShader.sharedSourceBitmapShader(source)
         // σ 分档三档源：命中绑档位 shader + 折算 rect，miss 回退现状源（本函数每帧全量重绑，无轻量分支）
         val seedlingWantDiv = lowResTierOf(0.807f * params.blurRadius)
         val seedlingTier = if (params.sourcePreblurred) null else buildLowResTierShader(source, srcRect, seedlingWantDiv)
@@ -8646,7 +8657,7 @@ object BlurDrawHook {
             viewport = viewport, srcRect = srcRect, maskRect = null,
             cornerIsConic = entry.cornerIsConic, cornerWeight = entry.cornerWeight,
             cornerRadius = cornerRadius, cornerConicBlend = 1f, maskAlpha = 0f,
-            lowResDiv = if (seedlingTier != null) seedlingWantDiv else 4,
+            lowResDiv = if (seedlingTier != null) seedlingWantDiv else 0,
         )
         canvas.save()
         var drawn=false
@@ -8674,6 +8685,7 @@ object BlurDrawHook {
         if (fresh && captureMode() != Prefs.BG_CAPTURE_MODE_STATIC) {
             captureEpoch++
             islandRequiredCaptureEpoch = captureEpoch
+            noteCaptureReveal()
         }
         triggerBackgroundCapture(contentChange = false)
     }
@@ -10573,6 +10585,9 @@ object BlurDrawHook {
         try {
             val rootView = view.rootView
             if (rootView != null && rootView.javaClass.name.contains("MenuPanel")) {
+                if (captureMenuHost?.get()?.rootView !== rootView) {
+                    captureStartup.reveal(SystemClock.uptimeMillis())
+                }
                 captureMenuHost = WeakReference(view)
             }
             if (rootView != null && isShadeRootView(rootView)) {
@@ -10933,21 +10948,57 @@ object BlurDrawHook {
         captureMode() == Prefs.BG_CAPTURE_MODE_IMMEDIATE)
 
     private fun noteCaptureReveal() {
+        val now = SystemClock.uptimeMillis()
         synchronized(captureWake) {
-            backgroundCadence.reveal(SystemClock.uptimeMillis())
+            backgroundCadence.reveal(now)
+            captureStartup.reveal(now)
             // A reveal can shorten an idle deadline while the serial worker is waiting.
             captureWake.notifyAll()
         }
+        requestStartupRootBoost(now)
     }
 
     private fun awaitCaptureSlot(): Boolean = synchronized(captureWake) {
         while (screenInteractive && captureDemandActive() && captureMode() != Prefs.BG_CAPTURE_MODE_STATIC) {
-            val wait = CaptureDemandPolicy.waitMs(SystemClock.uptimeMillis(), lastCaptureStartMs,
-                continuousCaptureIntervalMs())
+            val now = SystemClock.uptimeMillis()
+            val interval = if (fastCaptureStartup(now)) {
+                CaptureStartup.MIN_INTERVAL_MS
+            } else continuousCaptureIntervalMs()
+            val wait = CaptureDemandPolicy.pacedWaitMs(now, lastCaptureStartMs, interval,
+                lastCaptureCostMs, sameScene = lastCaptureScene == captureEpoch)
             if (wait == 0L) return@synchronized true
             captureWake.wait(wait)
         }
         false
+    }
+
+    private fun readStartupPreferences(now: Long): StartupPreferences {
+        val cached = startupPreferences
+        if (now - cached.checkedAt < CAPTURE_PREFS_CACHE_MS) return cached
+        val current = runCatching {
+            val prefs = api?.let { Prefs.read(it) }
+            StartupPreferences(now,
+                prefs?.getBoolean(Prefs.KEY_BG_LOW_LATENCY_EXPERIMENTAL, false) == true,
+                prefs?.getBoolean(Prefs.KEY_BG_LOW_LATENCY_ROOT_BOOST, false) == true)
+        }.getOrElse { StartupPreferences(now, false, false) }
+        startupPreferences = current
+        return current
+    }
+
+    private fun fastCaptureStartup(now: Long): Boolean =
+        captureStartup.pending(now) && readStartupPreferences(now).enabled
+
+    private fun requestStartupRootBoost(now: Long) {
+        if (!fastCaptureStartup(now) || !readStartupPreferences(now).rootBoost ||
+            captureMode() == Prefs.BG_CAPTURE_MODE_STATIC || isPowerSaveGlassOff() || !captureDemandActive() ||
+            (!Prefs.glassEnabled(api) && !IslandGlass.demand())) return
+        val context = systemUiContext() ?: return
+        val epoch = captureEpoch
+        if (captureStartup.claimBoost(now)) {
+            com.coloros16.liquidglass.root.RootGpuBoost.request(context, peak = true) {
+                epoch == captureEpoch && captureDemandActive() && !isPowerSaveGlassOff()
+            }
+        }
     }
 
 
@@ -12507,144 +12558,65 @@ object BlurDrawHook {
             // 源变化判断用主线程【当前】快照实例 id（后台计算后快照可能换新 → 立即重建绑定新图，玻璃内容不冻结）
             var currentBitmap = snapshot?.bitmap
             var renderParams = cg.params
-            var sharedButtonBlur = false
             if (snapshot != null) {
                 val binding = bindQualityBackdrop(id, snapshot.bitmap, RectF(snapshot.region), srcRect,
                     cg.isSnapshotSource, cg.params)
                 srcRect = binding.sourceRect
                 currentBitmap = binding.bitmap
                 renderParams = binding.params
-                sharedButtonBlur = cg.isSnapshotSource
             }
 
             val viewport = cg.viewport
             val bindBitmap = currentBitmap
             val bindSrcRect = srcRect
             val bindParams = renderParams
+            val materialHash = bindParams.hashCode()
             val sourceBitmapId = if (bindBitmap != null) System.identityHashCode(bindBitmap) else 0
-            // [2026-08-13 优化] srcRect 已从 sourceChanged 拆出：滑动时 srcRect 每帧变但源位图未变，
-            // 只重设 uniform（无需重建 BitmapShader / setInputShader）。只有快照换新 Bitmap 才重建。
-            val sourceBitmapChanged = applied == null ||
-                applied.frame != frame ||
-                applied.sourceBitmapId != sourceBitmapId
-            // uViewport（元素尺寸）变化 → 重设材质 uniform（setUniforms 在 source==null 时仍更新 uViewport）
+            val sourceChanged = applied == null || applied.frame != frame || applied.sourceBitmapId != sourceBitmapId
             val viewportChanged = applied == null || applied.viewport != viewport
-            // 掩码区域变化（侧滑按钮动效期间按钮尺寸/扩张区变化）→ 重设掩码 uniform
-            val maskChanged = applied == null || applied.maskRect != cg.maskRect
-            // srcRect 变化（滑动跟手）→ 重设 uSourceRect uniform；源位图未变时不重建 shader
-            val srcRectChanged = applied == null || applied.srcRect != bindSrcRect
-            // [spec/18 修正] corner 变化（圆角反射 0→非0 / CONIC 开关 / weight）→ 重设 uCorner* uniform
-            val cornerChanged = applied == null ||
-                applied.cornerIsConic != cg.cornerIsConic ||
-                applied.cornerWeight != cg.cornerWeight ||
-                applied.cornerRadius != cg.cornerRadius ||
-                // [2026-08-13] cornerConicBlend 恒 1（角形状恒 CONIC），该比对恒 false，保留作防御
-                (cg.cornerIsConic && applied.cornerConicBlend != cg.cornerConicBlend)
-            // [spec/35 黑遮罩 / spec/41 作用范围修正] 遮罩 uniform 变化检测：SystemUI 下拉所有元素
-            // 统一值，配置/首次应用变化 → 走全量 setUniforms 重设 uMaskAlpha（禁用轻量分支）
-            val maskOverlayChanged = applied == null || applied.maskAlpha != cg.maskAlpha
-            // [2026-09-16 doc/spec/67] 材质参数指纹变化（任何材质滑杆改动）→ 必须走全量 setUniforms 重设。
-            // 否则材质改动被 `if (!uniformsChanged) return true` 吃掉，直到几何变化才生效。
-            val materialChanged = applied == null || applied.materialHash != bindParams.hashCode()
+            val rectChanged = applied == null || applied.srcRect != bindSrcRect
+            val fullUpdate = applied == null || applied.maskRect != cg.maskRect ||
+                applied.maskCornerRadius != cg.maskCornerRadius || applied.maskOffsetX != cg.maskOffsetX ||
+                applied.maskOffsetY != cg.maskOffsetY || applied.cornerIsConic != cg.cornerIsConic ||
+                applied.cornerWeight != cg.cornerWeight || applied.cornerRadius != cg.cornerRadius ||
+                applied.cornerConicBlend != cg.cornerConicBlend || applied.maskAlpha != cg.maskAlpha ||
+                applied.materialHash != materialHash || applied.metaBalls != mbNow || applied.tilt != tiltNow
 
-            // [doc/spec/100 方案2] metaball 球心/半尺寸/blendShape 逐帧随动画变 → data class equals
-            // 命中差异 → 必须走全量 setUniforms 重设 uBall1/2/3（否则桥位置停在上一帧）。
-            val metaBallChanged = applied != null && applied.metaBalls != mbNow
-            // [doc/spec/112] 倾斜角变化（动画每帧 θ 变 / 归零）→ 必须走全量 setUniforms 重设 uTilt，
-            // 且**禁用两个轻量分支**（轻量路径不下发 uTilt，漏了会把动画帧吃掉 → 卡片停在旧角度）。
-            val tiltChanged = applied == null || applied.tilt != tiltNow
-            val uniformsChanged = sourceBitmapChanged || viewportChanged || maskChanged || srcRectChanged || cornerChanged ||
-                // [spec/35 黑遮罩 / spec/41 作用范围修正] 遮罩统一值变化（配置/首次应用）→ 走全量重设
-                maskOverlayChanged ||
-                materialChanged ||
-                // [doc/spec/100 方案2] metaball 变化同样禁用轻量分支（轻量路径不下发 uBall*）
-                metaBallChanged ||
-                // [doc/spec/112] 倾斜变化同样禁用轻量分支（轻量路径不下发 uTilt）
-                tiltChanged
+            val requestedTier = lowResTierOf(0.807f * bindParams.blurRadius)
+            val availableTier = if (!bindParams.sourcePreblurred && cg.isSnapshotSource && bindBitmap != null &&
+                LowResTier.tierBitmapOf(bindBitmap, requestedTier) != null) requestedTier else 0
+            val tierChanged = applied != null && applied.lowResDiv != availableTier
+            if (!sourceChanged && !viewportChanged && !rectChanged && !fullUpdate && !tierChanged) return true
 
-            // σ 分档（spec/127 多尺度源）：σ_viewport = 0.807×blurRadius → 4/8/16 三档 uSourceLowRes
-            //（texel≈σ 金发姑娘带，tap 间距 ≤0.7 纹理 px，GPU 同帧根除点阵与中半径小点）。档位变 → 禁轻量分支。
-            val sigmaViewport = 0.807f * bindParams.blurRadius
-            val wantLowResDiv = if (!bindParams.sourcePreblurred && cg.isSnapshotSource && bindBitmap != null) lowResTierOf(sigmaViewport) else 4
-            val lowResTierChanged = applied != null && applied.lowResDiv != wantLowResDiv
-            if (!uniformsChanged && !lowResTierChanged) return true
-
-            val sourceShader = if (sourceBitmapChanged && bindBitmap != null) {
-                LiquidGlassShader.createSourceBitmapShader(bindBitmap)
-            } else {
-                null
+            val sourceShader = if (sourceChanged && bindBitmap != null) {
+                LiquidGlassShader.sharedSourceBitmapShader(bindBitmap)
+            } else null
+            val tier = if (availableTier != 0 && bindBitmap != null && (sourceChanged || tierChanged)) {
+                buildLowResTierShader(bindBitmap, bindSrcRect, availableTier)
+            } else null
+            val boundLowResDiv = when {
+                tier != null -> availableTier
+                sourceChanged || tierChanged -> 0
+                else -> applied?.lowResDiv ?: 0
             }
-            // 源位图未变（仅 srcRect 变）→ lowResShader=null：uSourceLowRes 保留上次绑定（与 sourceShader
-            // 同实例，同一坐标空间），setUniforms 仍更新 uSourceRect/uSourceLowResRect → 跟手无需重建。
-            // 源/档位变时按 σ 档重绑：档位缓存 miss（未预构建/实例不匹配）→ 回退现状源并记实际档 4
-            //（下帧 want≠4 → lowResTierChanged → 重试，直到预构建就绪）。
-            val lowResShader: Shader?
-            val lowResSrcRect: RectF
-            var boundLowResDiv = 4
-            if (!bindParams.sourcePreblurred && bindBitmap != null && (sourceBitmapChanged || lowResTierChanged)) {
-                val tier = buildLowResTierShader(bindBitmap, bindSrcRect, wantLowResDiv)
-                if (tier != null) {
-                    lowResShader = tier.shader
-                    lowResSrcRect = tier.lowResSrcRect
-                    boundLowResDiv = wantLowResDiv
-                } else {
-                    lowResShader = sourceShader ?: LiquidGlassShader.createSourceBitmapShader(bindBitmap)
-                    lowResSrcRect = bindSrcRect
-                    boundLowResDiv = 4
-                }
-            } else {
-                // 源与档位均未变（或无位图）：shader 保留上次绑定；rect 按【已绑档位】折算
-                //（÷ 实际缩放比；缓存 miss → 现状 rect 自洽）
-                lowResShader = null
-                lowResSrcRect = if (applied != null && bindBitmap != null) {
-                    lowResDivRectOf(bindBitmap, bindSrcRect, applied.lowResDiv) ?: bindSrcRect
-                } else {
-                    bindSrcRect
-                }
-                boundLowResDiv = applied?.lowResDiv ?: 4
-            }
+            val lowResShader = tier?.shader ?: if (tierChanged && sourceShader == null && bindBitmap != null) {
+                LiquidGlassShader.sharedSourceBitmapShader(bindBitmap)
+            } else null
+            val lowResSrcRect = tier?.lowResSrcRect ?: if (boundLowResDiv != 0 && bindBitmap != null) {
+                lowResDivRectOf(bindBitmap, bindSrcRect, boundLowResDiv) ?: bindSrcRect
+            } else bindSrcRect
 
-            // [doc/spec/24 任务 A2 2026-08-13] 轻量分支 1：仅 srcRect 变化（滑动跟手）→ 只重设
-            // uSourceRect/uSourceLowResRect（2 个 uniform），跳过全量 setUniforms。
-            // [doc/spec/95] 轻量分支条件补 !materialChanged：否则材质（含折射区域比例）变化恰逢 srcRect
-            // 变化时会被轻量分支吃掉、要等下一帧才补全量 —— 材质变化一律走全量 setUniforms（同帧生效）。
-            // [spec/127] 轻量分支不重绑 uSourceLowRes → 档位变化（lowResTierChanged）禁入，走全量重绑。
-            if (srcRectChanged && !sourceBitmapChanged && !viewportChanged && !maskChanged && !cornerChanged && !maskOverlayChanged && !materialChanged && !metaBallChanged && !tiltChanged && !lowResTierChanged) {
-                LiquidGlassShader.setSourceRectOnly(shader, bindSrcRect, lowResSrcRect)
-                appliedUniformsMap[id] = applied!!.copy(srcRect = bindSrcRect)
-                // [coord 诊断] 与全量路径同一计数（每 64 次 + 距上次 ≥2s 打一条，验证 srcRect 跟手）
-                refreshUniformCount++
-                val coordRefreshNow = SystemClock.uptimeMillis()
-                if (moduleLogEnabled && refreshUniformCount % 64L == 0L && coordRefreshNow - lastRefreshCoordLogAt >= THROTTLE_LOG_INTERVAL_MS) {
-                    lastRefreshCoordLogAt = coordRefreshNow
-                    Lg.i(
-                        TAG,
-                        "coord: refresh id=$id view=${cg.hostViewName} frame=$frame " +
-                            "srcRect=$srcRect viewport=$viewport " +
-                            "(srcRect-only uniform #$refreshUniformCount)"
-                    )
+            if (!fullUpdate && applied != null) {
+                // A new capture usually changes only the sampled inputs. Leave the material and mask
+                // uniforms in place and reuse the prepared BitmapShader across all consumers.
+                LiquidGlassShader.bindSourceShaders(shader, sourceShader, lowResShader)
+                if (viewportChanged) {
+                    LiquidGlassShader.setViewportAndSourceRect(shader, viewport, bindSrcRect, lowResSrcRect, cg.maskRect)
+                } else if (rectChanged || sourceChanged || tierChanged) {
+                    LiquidGlassShader.setSourceRectOnly(shader, bindSrcRect, lowResSrcRect)
                 }
-                return true
-            }
-
-            // [2026-08-13 滑动延迟修复] 轻量分支 2：srcRect+viewport 变（拖动时 resize 的控件）→
-            // 重设 uViewport + uSourceRect/uSourceLowResRect（3~4 个 uniform），跳过全量 setUniforms。
-            // [doc/spec/95] 同上：材质变化不走 viewport+srcRect 轻量分支（漏设 uRefractionHeight 等材质 uniform）
-            // [spec/127] 同分支 1：档位变化禁入（不重绑 uSourceLowRes），走全量。
-            if (srcRectChanged && !sourceBitmapChanged && !maskChanged && !cornerChanged && !maskOverlayChanged && !materialChanged && !metaBallChanged && !tiltChanged && !lowResTierChanged) {
-                LiquidGlassShader.setViewportAndSourceRect(shader, viewport, bindSrcRect, lowResSrcRect, cg.maskRect)
-                appliedUniformsMap[id] = applied!!.copy(viewport = viewport, srcRect = bindSrcRect)
-                refreshUniformCount++
-                val coordRefreshNow = SystemClock.uptimeMillis()
-                if (moduleLogEnabled && refreshUniformCount % 64L == 0L && coordRefreshNow - lastRefreshCoordLogAt >= THROTTLE_LOG_INTERVAL_MS) {
-                    lastRefreshCoordLogAt = coordRefreshNow
-                    Lg.i(
-                        TAG,
-                        "coord: refresh id=$id view=${cg.hostViewName} frame=$frame " +
-                            "srcRect=$srcRect viewport=$viewport " +
-                            "(viewport+srcRect-only uniform #$refreshUniformCount)"
-                    )
-                }
+                appliedUniformsMap[id] = applied.copy(frame = frame, sourceBitmapId = sourceBitmapId,
+                    viewport = viewport, srcRect = bindSrcRect, lowResDiv = boundLowResDiv)
                 return true
             }
 
@@ -12675,7 +12647,8 @@ object BlurDrawHook {
                 cornerIsConic = cg.cornerIsConic, cornerWeight = cg.cornerWeight, cornerRadius = cg.cornerRadius,
                 cornerConicBlend = cg.cornerConicBlend,
                 maskAlpha = cg.maskAlpha,
-                materialHash = bindParams.hashCode(),
+                materialHash = materialHash,
+                maskCornerRadius = cg.maskCornerRadius, maskOffsetX = cg.maskOffsetX, maskOffsetY = cg.maskOffsetY,
 
                 // [doc/spec/100 方案2] metaball 状态（球动 → 下帧 metaBallChanged 触发全量重设）
                 metaBalls = mbNow,
@@ -13028,7 +13001,7 @@ object BlurDrawHook {
         val params = binding.params
         val bindBitmap = binding.bitmap
         val bindSrcRect = binding.sourceRect
-        val sourceShader = LiquidGlassShader.createSourceBitmapShader(bindBitmap)
+        val sourceShader = LiquidGlassShader.sharedSourceBitmapShader(bindBitmap)
         // uSourceLowRes：σ_viewport 按 4/8/16 三档换预构建降采样源（texel≈σ，GPU 同帧根除点阵）。
         // 档位缓存 miss → 回退全分辨率源（等效旧行为），液态玻璃渲染不中断；miss 记实际档 4
         //（下帧 want≠4 → 重试，直到预构建就绪）。
@@ -13045,7 +13018,7 @@ object BlurDrawHook {
         } else {
             lowResShader = sourceShader
             lowResSrcRect = bindSrcRect
-            boundLowResDiv = 4
+            boundLowResDiv = 0
         }
 
         // uDebugCoord 实验开关：coord 决定性实验用。0=玻璃正常渲染；1=直接输出红/绿周期调试网格（不走玻璃管线）。
@@ -13084,7 +13057,8 @@ object BlurDrawHook {
             viewport = viewport,
             srcRect = bindSrcRect,
 
-            maskRect = region.maskRect,
+            maskRect = region.maskRect, maskCornerRadius = region.maskCornerRadius,
+            maskOffsetX = geo.offsetX, maskOffsetY = geo.offsetY, materialHash = params.hashCode(),
             cornerIsConic = effectiveCornerIsConic, cornerWeight = region.cornerWeight, cornerRadius = region.cornerRadius,
             cornerConicBlend = cornerConicBlend,
             // [spec/35 黑遮罩] 与 setUniforms 传入的遮罩值一致（防下帧 maskOverlayChanged 误判多一次全量重设）
@@ -13962,7 +13936,8 @@ object BlurDrawHook {
             val minInterval = bgCaptureMinIntervalMs()
             if (minInterval > 0) {
                 val now = SystemClock.uptimeMillis()
-                if (now - lastCaptureTime < minInterval) return
+                if (now - lastCaptureTime < minInterval &&
+                    !fastCaptureStartup(now)) return
                 lastCaptureTime = now
             }
         }
@@ -14353,8 +14328,6 @@ object BlurDrawHook {
             }
             return
         }
-        // The serial worker has already admitted this capture; no second throttle here.
-        lastCaptureStartMs = SystemClock.uptimeMillis()
         val epochAtStart = captureEpoch
         // 区域模式：先算活跃瞬态 region 并集；拿不到就清区域快照并退出（整屏快照保持原样）
         val regionBBox = if (regionMode) {
@@ -14390,19 +14363,51 @@ object BlurDrawHook {
         // [2026-08-14 用户要求·sfc 拿不到强制抓全屏] shade 可空传入 captureScreenSnapshot：有效 → exclude shade
         // 抓（防自采样）；null/invalid（shade 不在渲染）→ 无 exclude 强制抓全屏——快照天然不含 shade（干净），
         // 不再重试/冷却/静默放弃。shade 在渲染但 sfc 短暂 invalid 时轻微自采样，sfc 恢复后 exclude 抓屏覆盖。
-        // 区域模式 → crop 换成活跃瞬态 region 并集 bbox，其余排除/降采样逻辑共用
-        val bg = if (regionBBox != null) {
-            captureElementBackground(shade, regionBBox, cloudLayers)
-        } else {
-            captureScreenSnapshot(shade, cloudLayers)
+        val now = SystemClock.uptimeMillis()
+        lastCaptureStartMs = now
+        lastCaptureScene = epochAtStart
+        val configuredScale = bgCaptureScale()
+        requestStartupRootBoost(now)
+        val performance = readStartupPreferences(now)
+        val startup = if (performance.enabled) captureStartup.take(now) else null
+        val peak = startup?.number == 1
+        val sustained = performance.enabled && startup == null && capturePerformance.claimRenewal(now, epochAtStart)
+        if (peak || sustained) systemUiContext()?.let { context ->
+            val active = {
+                epochAtStart == captureEpoch && captureDemandActive() && !isPowerSaveGlassOff() &&
+                    captureMode() != Prefs.BG_CAPTURE_MODE_STATIC
+            }
+            captureGpuHint.request(context, if (peak) android.os.Process.myTid() else null, active)
+            if (sustained && performance.rootBoost) {
+                com.coloros16.liquidglass.root.RootGpuBoost.request(context, peak = false, active)
+            }
         }
+        val region = regionBBox ?: android.content.res.Resources.getSystem().displayMetrics.let {
+            RectF(0f, 0f, it.widthPixels.toFloat(), it.heightPixels.toFloat())
+        }
+        val preview = if (startup != null) {
+            captureElementBackground(shade, region, cloudLayers, CaptureStartup.previewScale(configuredScale))
+        } else null
+        if (preview == null && startup != null) captureStartup.finishAfterFallback(startup)
+        val bg = preview ?: captureElementBackground(shade, region, cloudLayers, configuredScale)
         if (bg != null) {
             if (!captureDemandActive() || epochAtStart != captureEpoch) { bg.bitmap.recycle(); return }
+            capturePerformance.success(SystemClock.uptimeMillis(), epochAtStart)
+            if (preview != null) {
+                // Each preview schedules the next update, including the return to full quality.
+                enqueueElementCapture(if (regionBBox != null) REGION_SNAPSHOT_ID else SNAPSHOT_ID)
+                logThrottled("capture-startup-preview-${startup?.number}", Log.DEBUG) {
+                    "bg-element: low-latency preview #${startup?.number} ${bg.bitmap.width}x${bg.bitmap.height}" +
+                        " elapsed=${SystemClock.uptimeMillis() - now}ms"
+                }
+            }
             if (regionBBox != null) {
                 // 区域快照用独立指纹比对：内容未变丢弃本帧，不驱动重绘
                 val regionFp = snapshotContentFingerprint(bg.bitmap)
                 backgroundCadence.observe(SystemClock.uptimeMillis(), regionFp==0 || regionFp!=lastRegionSnapshotFingerprint)
-                if (regionFp != 0 && regionFp == lastRegionSnapshotFingerprint) {
+                val previous = regionSnapshot
+                if (regionFp != 0 && regionFp == lastRegionSnapshotFingerprint &&
+                    previous?.region == bg.region && sameCaptureSize(previous.bitmap, bg.bitmap)) {
                     logThrottled("region-snapshot-unchanged", Log.DEBUG) {
                         "bg-element: region snapshot unchanged, frame dropped"
                     }
@@ -14421,6 +14426,9 @@ object BlurDrawHook {
             }
             sfcFailCount = 0
             elementCaptureRetries[SNAPSHOT_ID] = 0
+            scheduledCaptureRetry.get()?.takeIf { it.scene == epochAtStart }?.let {
+                scheduledCaptureRetry.compareAndSet(it, null)
+            }
             elementCaptureQuitAt.remove(SNAPSHOT_ID)
             // [2026-08-14 CPU 修复] shade sfc 有效 = shade 在渲染（面板展开）→ 记录时刻，持续抓屏据此
             // 判断是否该停（sfc 长期无效 = 收起 → 停止 120Hz 空转）
@@ -14435,7 +14443,8 @@ object BlurDrawHook {
             // fp==0 = 位图不可读（硬件位图等）→ 按「有变化」处理，保证不错过更新。
             val fp = snapshotContentFingerprint(bg.bitmap)
             backgroundCadence.observe(SystemClock.uptimeMillis(), fp==0 || fp!=lastSnapshotFingerprint)
-            if (fp != 0 && fp == lastSnapshotFingerprint) {
+            if (fp != 0 && fp == lastSnapshotFingerprint &&
+                sameCaptureSize(screenSnapshot?.bitmap, bg.bitmap)) {
                 logThrottled("snapshot-unchanged", Log.DEBUG) {
                     "bg-element: snapshot unchanged, frame dropped (no invalidate)"
                 }
@@ -14450,7 +14459,7 @@ object BlurDrawHook {
             screenSnapshot = bg
             RuntimeDiagnostics.mark("source", "成功取得系统背景缓冲")
             if (mainThreadSync) diagFirstLog("snapshot-replace", " source=$source")
-            if ((textContrastEnabled || qsIconContrastActive()) && !isMotionActive) {
+            if (preview == null && (textContrastEnabled || qsIconContrastActive()) && !isMotionActive) {
                 runTextContrastScanAsync(bg)
             }
             val exclTag = if (shade?.isValid == true) "excl shade" else "force full"
@@ -14470,38 +14479,22 @@ object BlurDrawHook {
         }
     }
 
-    /** [2026-08-14 spec/56 + 2026-08-15 恢复 worker + 2026-08-15 主动式持续抓屏] 抓屏重试调度（延迟后重新走
-     *  [scheduleElementCaptures] → 入队 worker 消费，[2026-08-15 恢复 worker] 重试重新入队，不再主线程直接
-     *  抓屏；**[2026-08-15 主动式持续抓屏] force=true 绕过失败冷却**——失败快速重试（60ms/320ms）不被
-     *  [elementCaptureQuitAt] 冷却硬拦截，背景不冻结旧帧）：
-     *  - 主线程 → mainHandler().postDelayed 延迟重试（**不 sleep 阻塞主线程**，单飞防重复 post）；
-     *  - 后台线程（worker 内 / 连抓/持续 worker）→ 就地 sleep 后直接 [scheduleElementCaptures]
-     *    （入队 + kick：当前 worker 在 running 时 kick 早退、worker 主循环 poll 到重试任务立即重试；
-     *    worker 已退出时 kick 重新起 worker）。 */
+    /** Delay the retry without occupying the serial capture worker or carrying it to a new scene. */
     private fun scheduleCaptureRetry(delayMs: Long) {
-        // [spec/58 追加 2026-08-15 + spec/59 追加 2026-08-14] 失败/重试路径（lg-first）：主线程同步首帧失败后
-        // 的快速重试回退 worker——「fail-sfc/fail-capture → retry-scheduled」= 失败被捕获后多久安排重试。
-        // [spec/59] 去掉 isMainThreadNow 门控（worker 也打）：worker 卡 sfc 失败重试循环时每 320ms 一条
-        // retry-scheduled（thread=worker）= 识别竞态窗口候选根因 A（sfc 失败重试循环）。
-        diagFirstLog("retry-scheduled", " delay=${delayMs}ms thread=${if (isMainThreadNow()) "main" else "worker"}")
-        if (android.os.Looper.myLooper() === android.os.Looper.getMainLooper()) {
-            if (captureRetryPosted) return
-            captureRetryPosted = true
-            try {
-                mainHandler().postDelayed({
-                    captureRetryPosted = false
-                    scheduleElementCaptures()
-                }, delayMs)
-            } catch (t: Throwable) {
-                captureRetryPosted = false
-            }
-        } else {
-            try {
-                Thread.sleep(delayMs)
-            } catch (ignored: InterruptedException) {
-            }
-            scheduleElementCaptures()
+        val request = CaptureRetry(captureEpoch, SystemClock.uptimeMillis() + delayMs)
+        while (true) {
+            val pending = scheduledCaptureRetry.get()
+            if (pending?.scene == request.scene && pending.at <= request.at) return
+            if (scheduledCaptureRetry.compareAndSet(pending, request)) break
         }
+        val posted = runCatching {
+            mainHandler().postAtTime(safeRunnable {
+                if (scheduledCaptureRetry.compareAndSet(request, null) && request.scene == captureEpoch) {
+                    scheduleElementCaptures()
+                }
+            }, request.at)
+        }.getOrDefault(false)
+        if (!posted) scheduledCaptureRetry.compareAndSet(request, null)
     }
 
     /** [2026-08-14 spec/56] 快照就绪后的文字亮度全图扫描拆后台单飞执行（原 worker 内联：
@@ -14570,7 +14563,6 @@ object BlurDrawHook {
             diagWorkerLog("worker-spawn", " running=$elementCaptureWorkerRunning queue=${elementCaptureQueue.size} pending=$pendingCaptureIds")
             try {
                 captureExecutor.execute {
-                    safeModuleTask { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) }
                     safeModuleTask { runElementCaptureWorker() }
                 }
             } catch (t: Throwable) {
@@ -14602,10 +14594,16 @@ object BlurDrawHook {
                 // 见此 SNAPSHOT_ID 即不重复入队（避免双路 captureDisplay）
                 captureInFlightIds.add(id)
                 try {
-                    // All event/timer channels share this admission limit, so duplicate event
-                    // bursts cannot bypass the change-mode budget. No pixels are downsampled here.
+                    // All event/timer channels share this admission limit.
                     if (awaitCaptureSlot()) {
-                        captureSnapshotImmediate("worker", regionMode = id == REGION_SNAPSHOT_ID)
+                        val previousStart = lastCaptureStartMs
+                        try {
+                            captureOnScheduledWorker(id)
+                        } finally {
+                            if (lastCaptureStartMs != previousStart) {
+                                lastCaptureCostMs = SystemClock.uptimeMillis() - lastCaptureStartMs
+                            }
+                        }
                     }
                 } finally {
                     captureInFlightIds.remove(id)
@@ -14650,10 +14648,32 @@ object BlurDrawHook {
         }
     }
 
+    private fun captureOnScheduledWorker(id: Int) {
+        val tid = android.os.Process.myTid()
+        val original = runCatching { android.os.Process.getThreadPriority(tid) }.getOrNull()
+        val now = SystemClock.uptimeMillis()
+        val prioritizing = readStartupPreferences(now).enabled &&
+            (captureStartup.pending(now) || capturePerformance.continuous(now, captureEpoch))
+        val preferred = if (prioritizing) android.os.Process.THREAD_PRIORITY_DISPLAY
+            else android.os.Process.THREAD_PRIORITY_BACKGROUND
+        if (original != null && original != preferred) {
+            runCatching { android.os.Process.setThreadPriority(preferred) }.onFailure {
+                if (prioritizing) runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT) }
+            }
+        }
+        try {
+            captureSnapshotImmediate("worker", regionMode = id == REGION_SNAPSHOT_ID)
+        } finally {
+            if (original != null && original != preferred) {
+                runCatching { android.os.Process.setThreadPriority(original) }
+            }
+        }
+    }
+
     /** [spec/45 提取 + 2026-08-14 spec/56 + 2026-08-15 恢复 worker] 抓屏失败重试路径（capture 失败 /
      *  shade sfc 解析失败共用）：RETRY_LIMIT 次/RETRY_MS 间隔（默认 3 次/320ms），用尽冷却
      *  [ELEMENT_CAPTURE_COOLDOWN_MS]（[2026-08-15 根因 B 修复] 2000 → 1000ms，不长时间挡住新内容变化触发）。
-     *  重试经 [scheduleCaptureRetry]（主线程 postDelayed 不阻塞 / 后台线程就地 sleep 后）→
+     *  重试经 [scheduleCaptureRetry] 的延迟回调 →
      *  [scheduleElementCaptures] 重新入队 worker（[2026-08-15 恢复 worker]）。 */
     private fun handleElementCaptureFailure(id: Int, reason: String) {
         // 失败重试总开关关 → 静默放弃（不重试、不冷却，等下次事件）
@@ -15290,11 +15310,8 @@ object BlurDrawHook {
      * + 0.5 降采样，wrap+copy 出独立软件位图。共享给所有玻璃元素；内容变化时立即重抓（无节流，异步控负载），
      * 移动只更新 srcRect（渲染侧按元素 region 折算到快照坐标）不重抓。失败返回 null（静默，兜底铁律）。
      */
-    private fun captureScreenSnapshot(shade: SurfaceControl?, cloudLayers: List<SurfaceControl>): ElementBackground? {
-        val dm = android.content.res.Resources.getSystem().displayMetrics
-        val region = RectF(0f, 0f, dm.widthPixels.toFloat(), dm.heightPixels.toFloat())
-        return captureElementBackground(shade, region, cloudLayers)
-    }
+    private fun sameCaptureSize(previous: Bitmap?, current: Bitmap): Boolean =
+        previous != null && previous.width == current.width && previous.height == current.height
 
     /**
      * 收集抓屏排除层（防玻璃自采样）。
@@ -15389,7 +15406,8 @@ object BlurDrawHook {
      *    零 WMS Binder、零 `WindowManager: captureDisplay` 记账日志。
      * 2. 兜底：反射 `IWindowManager.captureDisplay`（旧路径，通道未就绪/解析失败时用）。
      */
-    private fun captureElementBackground(shade: SurfaceControl?, region: RectF, cloudLayers: List<SurfaceControl>): ElementBackground? {
+    private fun captureElementBackground(shade: SurfaceControl?, region: RectF,
+                                         cloudLayers: List<SurfaceControl>, scale: Float): ElementBackground? {
         if (!captureDemandActive()) return null
         // sourceCrop 必须落在显示范围内（MetaBall 扩张/动画中 region 可能含屏外边缘），clamp 兜底
         val dm = android.content.res.Resources.getSystem().displayMetrics
@@ -15412,15 +15430,14 @@ object BlurDrawHook {
             // 新路径零 WMS Binder、零记账日志；**不注入任何进程**（第一版注入 system_server
             // 导致显示管线卡死，教训见 DisplayRootChannel 头部）。
             // 任何失败返回 null → 自动落到下面的旧路径（兜底铁律）。
-            val newScale = bgCaptureScale()
             val newExcludes = collectExcludes(shade, cloudLayers)
             if (!captureDemandActive()) return null
             val viaToken = DisplayRootChannel.captureViaDisplayToken(
-                systemUiContext(), crop, newScale, newExcludes.toTypedArray()
+                systemUiContext(), crop, scale, newExcludes.toTypedArray()
             )
             if (viaToken != null) {
                 logThrottled("capture-display-token-ok", Log.INFO) {
-                    "bg-element: captureDisplay(token) ok ${viaToken.width}x${viaToken.height} crop=$crop (${newScale}x, excl=${newExcludes.size})"
+                    "bg-element: captureDisplay(token) ok ${viaToken.width}x${viaToken.height} crop=$crop (${scale}x, excl=${newExcludes.size})"
                 }
                 return ElementBackground(viaToken, region)
             }
@@ -15445,7 +15462,6 @@ object BlurDrawHook {
                     // [doc/spec/49 回退 2026-08-13] 拖动期不再强制 0.25 降采样：运动时保持配置清晰度
                     // （快照分辨率减半=运动变糊根因）。拖动期降载只保留跳过 QS 亮度全图扫描 + 文字重采样
                     // （见 runElementCaptureWorker / motionResetRunnable），不再降低抓屏分辨率。
-                    val scale = bgCaptureScale()
                     builderCls.getMethod("setSourceCrop", Rect::class.java).invoke(builder, crop)
                     // 排除数组（防玻璃自采样）。抽成函数：新路径（spec/82 display 根层抓屏）共用同一份。
                     val excludes = collectExcludes(shade, cloudLayers)

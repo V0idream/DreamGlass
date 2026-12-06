@@ -89,8 +89,14 @@ object IconLibrary {
     }.getOrDefault(emptyList())
     fun local(context:Context)=(index(context,"installed.json")+index(context,"uploads.json")).associateBy {it.pkg}.values.toList()
 
+    private data class IndexStamp(val key:Any?,val modified:java.nio.file.attribute.FileTime,val size:Long)
+    private data class ProviderIndex(val stamp:IndexStamp,val entries:List<Entry>)
+    private data class ProviderCatalog(val installed:List<Entry>,val uploads:List<Entry>,val entries:Map<String,Entry>)
+    private val providerIndexes=HashMap<java.nio.file.Path,ProviderIndex>(2)
+    private var providerCatalog:ProviderCatalog?=null
+
     /** Do not turn a storage/parse error into an authoritative empty catalog. */
-    internal fun forProvider(context: Context): List<Entry> {
+    @Synchronized internal fun forProvider(context: Context): Map<String,Entry> {
         check(context.getSystemService(android.os.UserManager::class.java)?.isUserUnlocked == true) {
             "Icon library is unavailable until the user unlocks"
         }
@@ -100,14 +106,22 @@ object IconLibrary {
             val attrs = try {
                 java.nio.file.Files.readAttributes(path, java.nio.file.attribute.BasicFileAttributes::class.java)
             } catch (_: java.nio.file.NoSuchFileException) {
+                providerIndexes.remove(path)
                 return emptyList()
             }
             require(attrs.isRegularFile && attrs.size() in 1..262144)
+            val stamp=IndexStamp(attrs.fileKey(),attrs.lastModifiedTime(),attrs.size())
+            providerIndexes[path]?.takeIf {it.stamp==stamp}?.let {return it.entries}
             val bytes = java.nio.file.Files.newInputStream(path).use { it.readNBytes(262145) }
             require(bytes.size <= 262144)
-            return parse(bytes.toString(Charsets.UTF_8))
+            return parse(bytes.toString(Charsets.UTF_8)).also {providerIndexes[path]=ProviderIndex(stamp,it)}
         }
-        return (readIndex("installed.json") + readIndex("uploads.json")).associateBy { it.pkg }.values.toList()
+        val installed=readIndex("installed.json")
+        val uploads=readIndex("uploads.json")
+        providerCatalog?.takeIf {it.installed===installed && it.uploads===uploads}?.let {return it.entries}
+        val entries=(installed+uploads).associateBy {it.pkg}
+        providerCatalog=ProviderCatalog(installed,uploads,entries)
+        return entries
     }
     fun fetchCatalog():List<Entry> =parse(read("index.json",262144).toString(Charsets.UTF_8))
     fun file(context:Context,e:Entry)=File(folder(context),e.sha256+".png")

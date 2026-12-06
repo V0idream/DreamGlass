@@ -31,6 +31,8 @@ object Prefs {
     // ---------- 总开关 ----------
     /** 模块总开关，默认关闭（false = 模块完全不生效） */
     const val KEY_MASTER = "master_enabled"
+    const val KEY_STATUS_BAR_HARDWARE = "status_bar_hardware"
+    const val DEFAULT_STATUS_BAR_HARDWARE = true
 
     /** [2026-10-13] 玻璃渲染总开关：false = 自研液态玻璃 shader 完全不套（回退系统模糊），
      *  其余功能（倾斜/飞入/热重载等）不受影响。默认开（保持现行为）。500ms TTL 直读生效。 */
@@ -217,6 +219,9 @@ object Prefs {
     const val KEY_BG_CAPTURE_SCALE = "bg_capture_scale"
     /** 抓屏降采样默认比例（0.5f，现硬编码值） */
     const val DEFAULT_BG_CAPTURE_SCALE = 0.25f
+    const val KEY_BG_LOW_LATENCY_EXPERIMENTAL = "bg_low_latency_experimental"
+    const val DEFAULT_BG_LOW_LATENCY_EXPERIMENTAL = false
+    const val KEY_BG_LOW_LATENCY_ROOT_BOOST = "bg_low_latency_root_boost"
 
     // ---------- 文件夹背景抓屏只抓壁纸层（doc/spec/42，2026-08-13） ----------
     /** Launcher 抓屏 UID 过滤开关：true=CaptureArgs.setUid(壁纸层 UID) 只抓壁纸层。setUid 语义 =

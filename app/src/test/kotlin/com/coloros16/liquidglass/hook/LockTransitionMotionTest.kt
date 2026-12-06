@@ -3,11 +3,23 @@ package com.coloros16.liquidglass.hook
 import com.coloros16.liquidglass.config.AodComposition
 import com.coloros16.liquidglass.config.AodCrop
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LockTransitionMotionTest {
+    @Test fun refreshesAodAtWallClockMinuteAndOnExplicitClockChanges() {
+        val minute = AodClockMinute()
+        assertTrue(minute.update(119_999L))
+        assertTrue(minute.update(120_000L))
+        assertEquals(2L, minute.value)
+        assertFalse(minute.update(125_000L))
+        assertTrue(minute.update(125_000L, force = true))
+        assertTrue(minute.update(60_000L))
+        assertEquals(1L, minute.value)
+    }
+
     @Test fun enteringAodFromDesktopOrKeyguardPlaysSleepButAuthenticationDoesNotPlayWake() {
         val lock = AodTransitionPhase.fromNative("KEYGUARD")
         val unlocked = AodTransitionPhase.fromNative("UNLOCK")

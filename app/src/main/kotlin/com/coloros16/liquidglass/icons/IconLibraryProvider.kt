@@ -18,12 +18,12 @@ class IconLibraryProvider:ContentProvider() {
     }
     override fun call(method:String,arg:String?,extras:Bundle?):Bundle? {
         checkCaller();require(method=="catalog")
-        return IconLibrary.runtimeCatalog(IconLibrary.forProvider(context!!))
+        return IconLibrary.runtimeCatalog(IconLibrary.forProvider(context!!).values.toList())
     }
     override fun openFile(uri:Uri,mode:String):ParcelFileDescriptor {
         checkCaller();require(mode=="r" && uri.pathSegments.size==1)
         val pkg=uri.lastPathSegment!!;require(IconLibrary.validPackage(pkg))
-        val e=IconLibrary.forProvider(context!!).firstOrNull {it.pkg==pkg} ?: throw java.io.FileNotFoundException(pkg)
+        val e=IconLibrary.forProvider(context!!)[pkg] ?: throw java.io.FileNotFoundException(pkg)
         return ParcelFileDescriptor.open(IconLibrary.file(context!!,e),ParcelFileDescriptor.MODE_READ_ONLY)
     }
     override fun query(uri:Uri,p:Array<out String>?,s:String?,a:Array<out String>?,o:String?):Cursor?=null

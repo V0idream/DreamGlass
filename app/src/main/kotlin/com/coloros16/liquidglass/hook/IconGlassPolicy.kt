@@ -9,9 +9,13 @@ internal object IconGlassPolicy {
 
     fun eligible(display:Int,container:Long,visible:Boolean,interactive:Boolean,locked:Boolean,
                  powerSave:Boolean,blockedAncestor:Boolean,desktopHost:Boolean=false,folderPreview:Boolean=false,
-                 suggestion:Boolean=false):Boolean = ((display==0 && (container==-100L || container==-101L)) ||
-        (container>=0 && display==2) || desktopHost || folderPreview || suggestion) &&
+                 suggestion:Boolean=false,folderChild:Boolean=false):Boolean = ((display==0 && (container==-100L || container==-101L)) ||
+        (container>=0 && display==2) || desktopHost || folderPreview || suggestion ||
+        (folderChild && display in 0..2)) &&
         visible && interactive && !locked && !powerSave && !blockedAncestor
+
+    fun folderParent(name:String):Boolean = name=="com.android.launcher3.folder.FolderPagedView" ||
+        name=="com.android.launcher3.folder.OplusFolderPagedView"
 
     fun blockedParent(name:String):Boolean {
         val n=name.lowercase()

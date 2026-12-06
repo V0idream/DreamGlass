@@ -8,6 +8,7 @@ import android.os.UserHandle
 import android.view.View
 import android.widget.TextView
 import com.coloros16.liquidglass.hook.*
+import com.coloros16.liquidglass.icons.IconLibrary
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -44,11 +45,45 @@ class IconGlassNativeCacheProbeActivity:Activity() {
         LauncherIconGlassAssets.configure(Fast::class.java,Info::class.java,Item::class.java)
         LauncherIconGlassAssets.setActive(true)
         Thread({
-            val result=try {probe()}catch(t:Throwable) {JSONObject().put("passed",false).put("error",t.stackTraceToString())}
+            val result=try {
+                probe().apply { verifyCatalogSource(); put("libraryArtworkWorksWithoutNativeBitmap",true) }
+            }catch(t:Throwable) {JSONObject().put("passed",false).put("error",t.stackTraceToString())}
             result.put("physicalDeviceTested",false).put("vendorLauncherHookExecuted",false)
             File(filesDir,"icon-glass-native-cache-probe").apply {mkdirs()}.resolve("report.json").writeText(result.toString(2))
             runOnUiThread {label.text=result.toString(2)}
         },"DreamGlass-native-cache-probe").start()
+    }
+    private fun verifyCatalogSource() {
+        val packageName="com.dreamglass.catalog.fixture"
+        val component=android.content.ComponentName(packageName,"Main")
+        val art=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888).apply {eraseColor(Color.CYAN)}
+        val bytes=java.io.ByteArrayOutputStream().use {
+            check(art.compress(Bitmap.CompressFormat.PNG,100,it))
+            it.toByteArray()
+        }
+        art.recycle()
+        IconLibrary.saveUploads(this,mapOf(packageName to bytes))
+        IconGlassLibraryRuntime.observe(this) {}
+        IconGlassLibraryRuntime.setEnabled(true)
+        try {
+            var prepared:IconGlassMasks.Prepared?=null
+            val expires=android.os.SystemClock.uptimeMillis()+6_000L
+            while(prepared==null && android.os.SystemClock.uptimeMillis()<expires) {
+                prepared=IconGlassMasks.resolve(this,component,0,null) {}
+                if(prepared==null)Thread.sleep(20)
+            }
+            val catalog=checkNotNull(prepared) {"Catalog never prepared for the missing source"}
+            check(catalog.passthrough && catalog.foreground.getPixel(48,48)==Color.CYAN)
+            checkNotNull(LauncherIconGlassBinding.source(null,component))
+            val placeholder=Bitmap.createBitmap(4,4,Bitmap.Config.ARGB_8888)
+            check(IconGlassMasks.resolve(this,component,0,placeholder) {} === catalog) {
+                "A different placeholder forced a second decode of the same package artwork"
+            }
+            placeholder.recycle()
+        } finally {
+            IconGlassLibraryRuntime.setEnabled(false)
+            IconLibrary.removeUpload(this,packageName)
+        }
     }
     private fun probe():JSONObject {
         val source=Bitmap.createBitmap(128,128,Bitmap.Config.ARGB_8888).apply {eraseColor(Color.MAGENTA)}
@@ -101,6 +136,7 @@ class IconGlassNativeCacheProbeActivity:Activity() {
                 check(imageView.drawable===firstImage) {"Live redraw rebound its ImageView"}
                 // Non-square recommendation view: real content slot + pre-draw binder.
                 val recommended=android.widget.ImageView(this).apply {
+                    tag=item
                     scaleType=android.widget.ImageView.ScaleType.FIT_CENTER
                     setPadding(8,8,8,8);setImageBitmap(source)
                     measure(View.MeasureSpec.makeMeasureSpec(96,View.MeasureSpec.EXACTLY),
@@ -118,10 +154,12 @@ class IconGlassNativeCacheProbeActivity:Activity() {
                 check(recommendationOutput.getPixel(48,56)!=Color.MAGENTA)
                 // Closed folder + lower-right composite: replace each actual child slot.
                 val miniOriginal=android.graphics.drawable.BitmapDrawable(resources,source).apply {setBounds(0,0,128,128)}
-                val leaf=Preview(Fast(source).apply {setBounds(0,0,128,128)},Item(Info(source,1)),4f,6f,.25f)
-                val mini=Preview(miniOriginal,Item(Info(source,2)),8f,10f,.5f)
+                val sharedOriginal=Fast(source).apply {setBounds(0,0,128,128)}
+                val leafArt=Bitmap.createBitmap(128,128,Bitmap.Config.ARGB_8888).apply {eraseColor(Color.CYAN)}
+                val leaf=Preview(sharedOriginal,Item(Info(source,1),"com.dreamglass.leaf.fixture"),4f,6f,.25f)
+                val mini=Preview(miniOriginal,Item(Info(source,2),"com.dreamglass.mini.fixture"),8f,10f,.5f)
                 val stack=Stack(listOf(leaf,mini))
-                val standalone=Preview(Fast(source),Item(Info(source,3)),1f,2f,1f)
+                val standalone=Preview(sharedOriginal,Item(Info(source,3),"com.dreamglass.standalone.fixture"),1f,2f,1f)
                 val previewType=Preview::class.java
                 val walker=IconGlassPreviewSlots(previewType.getField("drawable"),previewType.getField("item"),
                     previewType.getField("transX"),previewType.getField("transY"),previewType.getField("scale"),
@@ -129,12 +167,15 @@ class IconGlassNativeCacheProbeActivity:Activity() {
                 val visited=ArrayList<IconGlassPreviewSlots.Slot>()
                 walker.visit(listOf(standalone,stack)) {slot ->
                     visited.add(slot)
-                    LauncherIconGlassAssets.applySlot(host,slot.owner,slot.field,slot.drawable,slot.item,source,generated)
+                    val art=if(slot.owner===leaf)leafArt else generated
+                    LauncherIconGlassAssets.applySlot(slot.owner,slot.field,slot.drawable,slot.item,source,art)
                 }
                 check(visited.size==3 && visited.none {it.owner===stack}) {"Composite treated as one icon"}
                 check(visited[1].x==22f && visited[1].y==33f && visited[1].scale==.125f)
                 check(visited[2].x==24f && visited[2].y==35f && visited[2].scale==.25f)
-                check((leaf.drawable as Fast).mBitmap===generated && (mini.drawable as Fast).mBitmap===generated)
+                check((leaf.drawable as Fast).mBitmap===leafArt && (mini.drawable as Fast).mBitmap===generated)
+                check((standalone.drawable as Fast).mBitmap===generated)
+                check(leaf.drawable!==standalone.drawable && leaf.drawable!==sharedOriginal && sharedOriginal.mBitmap===source)
                 check(mini.item!!.bitmap.icon===generated && standalone.item!!.bitmap.icon===generated)
                 val miniature=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888)
                 val miniatureCanvas=Canvas(miniature);miniatureCanvas.scale(.25f,.25f)
@@ -156,7 +197,7 @@ class IconGlassNativeCacheProbeActivity:Activity() {
                 val external=Info(mask,2);other.bitmap=external;otherDrawable.mBitmap=mask
                 LauncherIconGlassAssets.setActive(false)
                 check(native.mBitmap===source && item.bitmap===info)
-                check(mini.drawable===miniOriginal && (leaf.drawable as Fast).mBitmap===source)
+                check(mini.drawable===miniOriginal && leaf.drawable===sharedOriginal && standalone.drawable===sharedOriginal)
                 check(mini.item!!.bitmap.icon===source && standalone.item!!.bitmap.icon===source)
                 check(reboundDrawable.mBitmap===copiedSource && rebound.bitmap===copiedInfo)
                 check(imageView.drawable===originalImage)
@@ -174,6 +215,7 @@ class IconGlassNativeCacheProbeActivity:Activity() {
             .put("pageRebindUsesComponentPrefabBeforeDraw",true).put("differentApplicationsNeverSharePrefab",true)
             .put("repeatedLiveDrawReusesMetadataAndDrawable",true)
             .put("closedFolderAndStackedSlotsBoundAndRestored",true)
+            .put("sharedFolderDrawableKeepsDistinctArtwork",true)
             .put("nestedPreviewCoordinatesPreserved",true).put("parentOnlyTransformTriggersLiveSampling",true)
             .put("recommendationNonSquareSlotGeometry",true).put("recommendationNativeDrawWithoutHook",true)
     }

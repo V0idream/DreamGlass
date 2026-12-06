@@ -1134,10 +1134,7 @@ object LiquidGlassShader {
          *  调用方按帧算好传入；同样只在末尾追加，既有调用方零改动（默认 0f = 逐像素零变化）。 */
         tiltRadians: Float = 0f,
     ) {
-        if (source != null) {
-            shader.setInputShader("uSource", source)
-            shader.setInputShader("uSourceLowRes", lowResSource ?: source)
-        }
+        bindSourceShaders(shader, source, lowResSource)
         // uSourceRect/uSourceLowResRect 只影响 AGSL 侧 srcCoord() 坐标换算（shader.eval 忽略 localMatrix），
         // 与 BitmapShader 实例无关（createSourceBitmapShader 是纯单位矩阵 CLAMP，无 localMatrix）。因此
         // source==null（复用上次输入、仅 srcRect 变化）时也必须更新——滑动跟手只需重设 uniform，
@@ -1317,4 +1314,21 @@ object LiquidGlassShader {
      */
     fun createLowResSourceBitmapShader(lowResBitmap: Bitmap): BitmapShader =
         createSourceBitmapShader(lowResBitmap)
+
+    /** Update either input independently when the material is unchanged. */
+    fun bindSourceShaders(shader: RuntimeShader, source: Shader?, lowResSource: Shader?) {
+        if (source != null) shader.setInputShader("uSource", source)
+        val low = lowResSource ?: source
+        if (low != null) shader.setInputShader("uSourceLowRes", low)
+    }
+
+    // These shaders use the same filter and identity matrix for every consumer. Weak keys and
+    // values avoid keeping retired capture buffers alive through the cache.
+    private val sharedSources = java.util.WeakHashMap<Bitmap, java.lang.ref.WeakReference<BitmapShader>>()
+
+    fun sharedSourceBitmapShader(bitmap: Bitmap): BitmapShader = synchronized(sharedSources) {
+        sharedSources[bitmap]?.get() ?: createSourceBitmapShader(bitmap).also {
+            sharedSources[bitmap] = java.lang.ref.WeakReference(it)
+        }
+    }
 }

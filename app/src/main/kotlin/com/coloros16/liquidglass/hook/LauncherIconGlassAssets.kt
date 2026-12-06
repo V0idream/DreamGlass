@@ -235,18 +235,23 @@ internal object LauncherIconGlassAssets {
         return constructor.newInstance(bitmap,color) as Drawable
     }
     /** Folder preview params are drawable slots, not Views. Keep each stacked child separate. */
-    fun applySlot(view:View,owner:Any,field:Field,drawable:Drawable,item:Any?,source:Bitmap,rendered:Bitmap):Drawable {
+    fun applySlot(owner:Any,field:Field,drawable:Drawable,item:Any?,source:Bitmap,rendered:Bitmap):Drawable {
         if(!active || !main())return drawable
-        val target=if(fastType?.isInstance(drawable)==true)drawable else {
+        val previous=slotSwaps[owner]?.takeIf {it.replacement===drawable}
+        // Stock can reuse a FastBitmapDrawable across folder slots. Rebind only this
+        // slot so subsequent children and the stock cache keep their own source.
+        val target=if(previous!=null)drawable else {
             val replacement=newNativeDrawable(rendered,drawable)
             replacement.bounds=drawable.bounds;replacement.alpha=drawable.alpha
             replacement.state=drawable.state;replacement.level=drawable.level
+            replacement.layoutDirection=drawable.layoutDirection
             replacement.callback=drawable.callback
-            val first=slotSwaps[owner]?.original ?: drawable
-            field.set(owner,replacement);slotSwaps[owner]=SlotSwap(field,first,replacement)
+            field.set(owner,replacement);slotSwaps[owner]=SlotSwap(field,drawable,replacement)
+            swapDrawable(replacement,source,rendered)
             replacement
         }
-        apply(view,target,item,source,rendered)
+        if(previous!=null && bitmapField?.get(target)!==rendered)swapDrawable(target,source,rendered)
+        primeItem(item,rendered)
         return target
     }
     private fun swap(drawable:Drawable,source:Bitmap,rendered:Bitmap):Swap {
@@ -291,7 +296,7 @@ internal object LauncherIconGlassAssets {
                 val action:(Drawable)->Unit=if(view is ImageView)({view.setImageDrawable(it)}) else ({d ->
                     view.javaClass.getMethod("setIcon",Drawable::class.java).invoke(view,d);Unit
                 })
-                val first=viewSwaps[view]?.original ?: drawable
+                val first=viewSwaps[view]?.takeIf {it.replacement===drawable}?.original ?: drawable
                 action(next);viewSwaps[view]=ViewSwap(first,next)
             }
         }

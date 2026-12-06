@@ -84,6 +84,15 @@
     <string name="settings_capture_retry_enabled">失败重试</string>
     <string name="settings_capture_retry_enabled_desc">背景抓屏失败后自动重试，固定 320 毫秒一次、最多 3 次。</string>
     <string name="settings_bg_region_capture_experimental">区域级抓屏（实验性）</string>
+    <string name="status_bar_hardware">状态栏 CPU / GPU 负载</string>
+    <string name="status_bar_hardware_desc">上半环为 CPU，下半环为 GPU，每秒刷新一次。环内短条显示各自频率相对硬件上限的比例。部分设备的读数需要 DreamGlass 的 Root 权限。</string>
+    <string name="settings_bg_low_latency_experimental">低延迟抓屏（实验性）</string>
+    <string name="settings_bg_low_latency_experimental_desc">通知或面板刚出现时，前几帧降低分辨率。持续抓屏时恢复设定清晰度，并优先调度抓屏线程。适用于即时抓屏和变化抓屏。</string>
+    <string name="settings_bg_low_latency_root_boost">Root GPU / CPU 加速</string>
+    <string name="settings_bg_low_latency_root_boost_desc">启动时短暂提高 CPU 和 GPU 频率。实际持续抓屏时维持 GPU 加速，停止抓屏后恢复。需要 DreamGlass 的 Root 权限。</string>
+    <string name="settings_bg_low_latency_request_root">检查或申请 Root 权限</string>
+    <string name="settings_bg_low_latency_root_granted">DreamGlass 已取得 Root 权限。</string>
+    <string name="settings_bg_low_latency_root_unavailable">未取得 Root 权限。请在 Root 管理器中授权 DreamGlass。</string>
     <string name="settings_bg_region_capture_experimental_desc">仅通知横幅、流体云卡、小横幅等小区域场景生效，抓屏范围缩小到这些区域。默认关闭。</string>
     <string name="settings_bg_wallpaper_max_dim">壁纸处理最大尺寸</string>
     <string name="settings_bg_wallpaper_max_dim_value">%1$d px</string>

@@ -72,7 +72,7 @@ class AodSettingsActivity : AppCompatActivity() {
                     transitionPreview.battery = battery
                 }
                 Intent.ACTION_TIME_TICK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED ->
-                    transitionPreview.updateAmbientClock()
+                    transitionPreview.updateAmbientClock(force = intent.action != Intent.ACTION_TIME_TICK)
                 Intent.ACTION_WALLPAPER_CHANGED ->
                     if (transitionPreview.style != LockTransitionStyle.SYSTEM) loadAodWallpaper()
             }

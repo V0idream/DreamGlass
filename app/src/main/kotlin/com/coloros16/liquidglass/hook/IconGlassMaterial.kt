@@ -247,7 +247,8 @@ half4 main(float2 position) {
         half3 ink=mix(half3(.76,.84,.92),half3(.99,1.0,1.0),half(clamp(1.0-p.y/uSize.y,0.0,1.0)));
         glyphGlass=background(p+float2(glyphGradient.x,-glyphGradient.y)*side*.022*distortion);
         glyphGlass=mix(glyphGlass,ink,half(.73+.20*uClarity));
-        glyphGlass=mix(glyphGlass,original,half(uKeepColor*.045));
+        half sourceLight=dot(original,half3(.2126,.7152,.0722));
+        glyphGlass+=(original-half3(sourceLight))*half(uKeepColor*.25);
     }
     // A close cast shadow separates the subject from the translucent plate.
     // Contact coverage reuses the four existing foreground reads.
@@ -255,12 +256,14 @@ half4 main(float2 position) {
     float contact=max(max(float(left.a),float(up.a))-glyphAlpha,0.0);
     glass*=half(1.0-clamp(shadow*.28+contact*.10,0.0,.34));
     if (uReliefArtwork>.5 && uDetailedArtwork<=.5) {
-        // Original colours become height/tone levels. No coloured photo fallback.
-        float level=float(dot(original,half3(.2126,.7152,.0722)));
-        float hx=float(right.r/max(right.a,half(.001))-left.r/max(left.a,half(.001)));
-        float hy=float(down.r/max(down.a,half(.001))-up.r/max(up.a,half(.001)));
+        // Keep height independent of hue, then add a touch of the source chroma.
+        half3 luma=half3(.2126,.7152,.0722);
+        float level=float(dot(original,luma));
+        float hx=float(dot(right.rgb/max(right.a,half(.001))-left.rgb/max(left.a,half(.001)),luma));
+        float hy=float(dot(down.rgb/max(down.a,half(.001))-up.rgb/max(up.a,half(.001)),luma));
         float relief=clamp((-hx-hy)*.26,-.17,.17);
         half3 tone=mix(half3(.54,.63,.73),half3(.99,1.0,1.0),half(smoothstep(.04,.96,level)));
+        tone+=(original-half3(level))*half(uKeepColor*.50);
         float satin=clamp((1.0-p.y/uSize.y)*.08,0.0,.08);
         glyphGlass=mix(glass,tone,half(.79+.12*uClarity))+half3(relief+satin);
     }

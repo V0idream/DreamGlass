@@ -54,7 +54,6 @@ internal object IconGlassFolderWarmup {
                 val view=job.host.get()
                 if(view!=null && view.isAttachedToWindow && view.isShown && job.allowed()) {
                     val done:()->Unit={ui.post {
-                        job.cursor=0;enqueue(job)
                         job.host.get()?.postInvalidateOnAnimation()
                     };Unit}
                     repeat(4) {

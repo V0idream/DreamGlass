@@ -7,6 +7,17 @@ import java.lang.reflect.Method
 import java.util.ArrayList
 
 internal object IconGlassFolderPreviewContract {
+    fun listEntries(manager: Class<*>): List<Method> {
+        val prefix = arrayOf(Canvas::class.java, ArrayList::class.java)
+        return listOf(
+            prefix + java.lang.Boolean::class.java,
+            prefix + arrayOf(java.lang.Float.TYPE, java.lang.Boolean::class.java),
+        ).mapNotNull { signature ->
+            runCatching { manager.getDeclaredMethod("drawParams", *signature) }.getOrNull()
+                ?.takeIf { it.returnType == Void.TYPE }
+        }
+    }
+
     fun pageEntry(manager: Class<*>): Method {
         val prefix = arrayOf(Canvas::class.java, Integer.TYPE, ArrayList::class.java)
         // ColorOS 17.5.5 removed the explicit scale from the paged draw method.

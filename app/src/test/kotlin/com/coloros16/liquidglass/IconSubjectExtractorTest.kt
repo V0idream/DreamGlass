@@ -20,7 +20,10 @@ class IconSubjectExtractorTest {
         val result=E.extract(pixels,128,128)
         assertTrue(result.kind.startsWith("subject-"))
         assertTrue(result.pixels.any {it ushr 24>0});assertTrue(result.pixels.any {it ushr 24<200})
-        result.pixels.forEach {assertEquals(it shr 16 and 255,it and 255);assertEquals(it shr 8 and 255,it and 255)}
+        result.pixels.forEach {
+            val r=it shr 16 and 255;val g=it shr 8 and 255;val b=it and 255
+            assertTrue(maxOf(r,g,b)-minOf(r,g,b)<=52)
+        }
         assertArrayEquals(result.pixels,E.extract(pixels,128,128).pixels)
     }
     @Test fun smallWhitePaddedEmblemIsEnlargedAndCentered() {
@@ -54,6 +57,14 @@ class IconSubjectExtractorTest {
     @Test fun uniformGlyphDoesNotAcquireInventedInternalDetail() {
         assertNull(E.tonalize(IntArray(400){0xff20b050.toInt()}))
         assertArrayEquals(IntArray(400),E.center(IntArray(400),20,20))
+    }
+    @Test fun fallbackRetainsWarmAndCoolAccentsAtLimitedSaturation() {
+        val pixels=IntArray(400){if(it%20<10)0xffd02315.toInt() else 0xff2647cf.toInt()}
+        val output=E.tonalize(pixels)!!
+        val warm=output[5];val cool=output[15]
+        assertTrue((warm shr 16 and 255)>(warm and 255))
+        assertTrue((cool and 255)>(cool shr 16 and 255))
+        assertTrue((warm shr 16 and 255)-(warm and 255)<=52)
     }
     @Test fun diagonalMultiStopBackgroundDoesNotBecomeAForegroundTriangle() {
         val colours=arrayOf(intArrayOf(40,81,192),intArrayOf(156,56,124),intArrayOf(36,189,160))

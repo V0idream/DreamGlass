@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import com.coloros16.liquidglass.diagnostics.RuntimeStore
 import com.coloros16.liquidglass.diagnostics.RuntimeDiagnostics
 import com.coloros16.liquidglass.config.Prefs
+import com.coloros16.liquidglass.root.RootGpuBoost
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
@@ -33,6 +34,15 @@ class LogProvider : ContentProvider() {
     }
 
     override fun onCreate(): Boolean = true
+
+    private fun requireSystemUi(context: android.content.Context, uid: Int) {
+        val host = "com.android.systemui"
+        val info = context.packageManager.getApplicationInfo(host, 0)
+        if (callingPackage != host || uid != info.uid ||
+            info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0) {
+            throw SecurityException("SystemUI identity required")
+        }
+    }
 
     /** 只放行白名单包名（日志含界面类名，不放开给任意 app）。 */
     private fun checkCaller() {
@@ -103,7 +113,15 @@ class LogProvider : ContentProvider() {
             }
         }
         val prefs = RuntimeStore.local(ctx)
+        if (method == com.coloros16.liquidglass.root.RootHardwareSampler.CALL) {
+            requireSystemUi(ctx, callingUid)
+            return com.coloros16.liquidglass.root.RootHardwareSampler.get(ctx.applicationContext)
+        }
         val accepted = when (method) {
+            RootGpuBoost.CALL -> {
+                requireSystemUi(ctx, callingUid)
+                RootGpuBoost.accept(ctx, extras)
+            }
             RuntimeStore.STATE -> {
                 require(arg in RuntimeStore.HOSTS)
                 requireHost(arg!!)

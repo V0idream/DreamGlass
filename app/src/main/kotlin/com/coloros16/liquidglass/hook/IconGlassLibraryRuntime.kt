@@ -19,6 +19,7 @@ internal object IconGlassLibraryRuntime {
     private val lock = Any()
     private val recovery = IconLibraryRecovery<Map<String, IconLibrary.Entry>>()
     private val images = LinkedHashMap<String, Bitmap>(32, .75f, true)
+    private var imageBytes = 0L
     private val missing = LinkedHashMap<String, String>()
     private val worker = ScheduledThreadPoolExecutor(1) {
         Thread(it, "DreamGlass-icon-library").apply { isDaemon = true }
@@ -135,6 +136,11 @@ internal object IconGlassLibraryRuntime {
         callback?.invoke()
     }
 
+    fun artworkKey(pkg: String?): String? = pkg?.let { recovery.snapshot?.get(it) }
+        ?.let { "${it.sha256}:${it.hashCode()}" }
+
+    fun contains(pkg: String?): Boolean = pkg != null && recovery.snapshot?.containsKey(pkg) == true
+
     fun create(context: Context, pkg: String?, size: Int): IconGlassMasks.Prepared? {
         val entry = recovery.snapshot?.get(pkg ?: return null) ?: return null
         val cached = synchronized(lock) {
@@ -167,8 +173,12 @@ internal object IconGlassLibraryRuntime {
     }
 
     private fun putImage(hash: String, bitmap: Bitmap) {
-        if (images.size >= 64 && hash !in images) images.remove(images.keys.first())
-        images[hash] = bitmap
+        images.put(hash,bitmap)?.let {imageBytes-=it.allocationByteCount}
+        imageBytes+=bitmap.allocationByteCount
+        while(images.size>64 || imageBytes>8L*1024*1024) {
+            val oldest=images.remove(images.keys.first()) ?: break
+            imageBytes-=oldest.allocationByteCount
+        }
     }
 
     private fun readImage(context: Context, entry: IconLibrary.Entry): Bitmap? = runCatching {
@@ -179,6 +189,16 @@ internal object IconGlassLibraryRuntime {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         require(bounds.outWidth in 32..512 && bounds.outHeight in 32..512 && bounds.outMimeType == "image/png")
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val options=BitmapFactory.Options().apply {
+            inSampleSize=if(maxOf(bounds.outWidth,bounds.outHeight)>384)2 else 1
+        }
+        val decoded=BitmapFactory.decodeByteArray(bytes,0,bytes.size,options) ?: return@runCatching null
+        val longest=maxOf(decoded.width,decoded.height)
+        if(longest<=256)decoded else {
+            val scaled=Bitmap.createScaledBitmap(decoded,(decoded.width*256/longest).coerceAtLeast(1),
+                (decoded.height*256/longest).coerceAtLeast(1),true)
+            if(scaled!==decoded)decoded.recycle()
+            scaled
+        }
     }.getOrNull()
 }

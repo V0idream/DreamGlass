@@ -28,4 +28,15 @@ class CaptureDemandPolicyTest {
         assertTrue(P.due(1100, 1000, false))
         assertFalse(P.due(1065, 1000, true)); assertTrue(P.due(1066, 1000, true))
     }
+
+    @Test fun aNewSceneDoesNotWaitForPreviousSceneCaptureDebt() {
+        assertEquals(0L, P.pacedWaitMs(1050, 1000, 66, 80, sameScene = false))
+    }
+
+    @Test fun slowCaptureLeavesTimeForDrawingBetweenContinuousCaptures() {
+        assertEquals(20L, P.pacedWaitMs(1040, 1000, 33, 40, sameScene = true))
+        assertEquals(0L, P.pacedWaitMs(1060, 1000, 33, 40, sameScene = true))
+        assertEquals(11L, P.pacedWaitMs(1005, 1000, 16, 5, sameScene = true))
+        assertEquals(20L, P.pacedWaitMs(1100, 1000, 16, 300, sameScene = true))
+    }
 }

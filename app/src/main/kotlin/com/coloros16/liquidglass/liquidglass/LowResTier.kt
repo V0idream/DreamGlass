@@ -62,7 +62,7 @@ object LowResTier {
             val scaleX = source.width.toFloat() / low.width
             val scaleY = source.height.toFloat() / low.height
             Result(
-                shader = LiquidGlassShader.createLowResSourceBitmapShader(low),
+                shader = LiquidGlassShader.sharedSourceBitmapShader(low),
                 lowResSrcRect = RectF(
                     srcRect.left / scaleX,
                     srcRect.top / scaleY,

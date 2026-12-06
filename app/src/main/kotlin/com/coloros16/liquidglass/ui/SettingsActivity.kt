@@ -47,6 +47,7 @@ import com.coloros16.liquidglass.hook.QsSurfacePolicy
 import com.coloros16.liquidglass.hook.ButtonBackdropBlur
 import com.coloros16.liquidglass.hook.ButtonBackdropWorker
 import com.coloros16.liquidglass.config.Prefs
+import com.coloros16.liquidglass.diagnostics.ComponentApkCatalog
 import com.coloros16.liquidglass.glass.IosGlassPreset
 import com.coloros16.liquidglass.hook.ParticleDissolveHook
 import com.coloros16.liquidglass.hook.RecentsParticleHook
@@ -55,6 +56,7 @@ import com.coloros16.liquidglass.glass.GlassRegistry
 import com.coloros16.liquidglass.liquidglass.LiquidGlassShader
 import com.coloros16.liquidglass.log.Lg
 import com.coloros16.liquidglass.log.LogCapture
+import com.coloros16.liquidglass.root.RootGpuBoost
 
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -367,6 +369,8 @@ class SettingsActivity : AppCompatActivity() {
         refreshBooleanSwitch(switchGlass, glassListener, Prefs.KEY_GLASS_ENABLE, Prefs.DEFAULT_GLASS_ENABLE)
         bindGlassSwitch(view, R.id.switchShadeLockWallpaper,
             Prefs.KEY_SHADE_LOCK_WALLPAPER, Prefs.DEFAULT_SHADE_LOCK_WALLPAPER)
+        bindGlassSwitch(view, R.id.switchStatusBarHardware,
+            Prefs.KEY_STATUS_BAR_HARDWARE, Prefs.DEFAULT_STATUS_BAR_HARDWARE)
     }
 
     /** 液态玻璃材质：内部轻模糊 / 鲜艳度 / 高光衰减 / 折射环带高度 / 折射强度。 */
@@ -1139,6 +1143,28 @@ class SettingsActivity : AppCompatActivity() {
         // 降采样档位 spinner（0.25/0.5/0.75/1.0，默认 0.5）
         bindScaleSpinner(view)
 
+        bindGlassSwitch(view, R.id.switchLowLatencyCaptureExperimental,
+            Prefs.KEY_BG_LOW_LATENCY_EXPERIMENTAL, Prefs.DEFAULT_BG_LOW_LATENCY_EXPERIMENTAL)
+        val rootBoost = view.findViewById<Switch>(R.id.switchLowLatencyRootBoost)
+        rootBoost.setOnCheckedChangeListener(null)
+        rootBoost.isChecked = RootGpuBoost.enabled(this)
+        rootBoost.setOnCheckedChangeListener { _, checked ->
+            RootGpuBoost.setEnabled(this, checked)
+            writePrefBoolean(Prefs.KEY_BG_LOW_LATENCY_ROOT_BOOST, checked)
+        }
+        view.findViewById<View>(R.id.requestLowLatencyRoot).setOnClickListener { button ->
+            button.isEnabled = false
+            val context = applicationContext
+            Thread({
+                val granted = runCatching { ComponentApkCatalog.requestRoot(context) }.getOrDefault(false)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    button.isEnabled = true
+                    Toast.makeText(this, if (granted) R.string.settings_bg_low_latency_root_granted
+                        else R.string.settings_bg_low_latency_root_unavailable, Toast.LENGTH_LONG).show()
+                }
+            }, "DreamGlass-root-grant").apply { isDaemon = true }.start()
+        }
         // 失败重试总开关（默认开）
         val switchRetry = view.findViewById<Switch>(R.id.switchCaptureRetryEnabled)
         val retryListener = CompoundButton.OnCheckedChangeListener { _, checked ->

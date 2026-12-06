@@ -22,10 +22,10 @@ import java.lang.ref.WeakReference
 internal object IconGlassMasks {
     data class Prepared(val foreground:Bitmap,val kind:String,val separated:Boolean=true,val relief:Boolean=false,val passthrough:Boolean=false,val detailed:Boolean=false)
     private data class Key(val component:String,val user:Int,val identity:Int,val generation:Int,
-        val width:Int,val height:Int,val configuration:Int,val variant:String)
+        val width:Int,val height:Int,val configuration:Int,val variant:String,val authored:String?)
     private data class Cached(val original:WeakReference<Bitmap>,val value:Prepared)
     private data class Request(val key:Key,val context:Context,val component:ComponentName?,
-        val original:Bitmap,val ready:()->Unit,val epoch:Long)
+        val original:Bitmap?,val ready:()->Unit,val epoch:Long)
     private val lock=Any()
     private val cache=LinkedHashMap<Key,Cached>(64,.75f,true)
     private val pending=LinkedHashMap<Key,Request>()
@@ -36,13 +36,20 @@ internal object IconGlassMasks {
     @Volatile private var epoch=0L
     private const val SIZE=128
 
-    fun resolve(context:Context,component:ComponentName?,userId:Int,original:Bitmap,onReady:()->Unit):Prepared? {
-        if(original.isRecycled || original.width<=0 || original.height<=0)return null
-        val key=Key(component?.flattenToString()?:"",userId,System.identityHashCode(original),original.generationId,
-            original.width,original.height,context.resources.configuration.hashCode(),IconGlassDynamicIcons.variant(component?.flattenToString()))
+    fun resolve(context:Context,component:ComponentName?,userId:Int,original:Bitmap?,onReady:()->Unit):Prepared? {
+        val pkg = component?.packageName
+        val authored = IconGlassLibraryRuntime.artworkKey(pkg)
+        // Launcher can issue a different placeholder per slot. Library masks follow the asset,
+        // so previews, expanded folders and the desktop share a single prepared foreground.
+        val source = if (authored == null) original else null
+        if (authored == null && (source == null || source.isRecycled || source.width<=0 || source.height<=0)) return null
+        val key=Key(if(authored!=null)pkg.orEmpty() else component?.flattenToString().orEmpty(),
+            if(authored!=null)0 else userId,System.identityHashCode(source),source?.generationId ?: 0,
+            source?.width ?: 0,source?.height ?: 0,context.resources.configuration.hashCode(),
+            IconGlassDynamicIcons.variant(component?.flattenToString()),authored)
         synchronized(lock) {
             cache[key]?.let {
-                if(it.original.get()===original && !it.value.foreground.isRecycled) {
+                if(it.original.get()===source && !it.value.foreground.isRecycled) {
                     IconGlassPipelineTrace.record(component,"mask","ready ${it.value.kind}");return it.value
                 }
                 cache.remove(key)
@@ -53,7 +60,7 @@ internal object IconGlassMasks {
             if(inFlight[key]==epoch)return null
             if(!pending.containsKey(key)) {
                 if(pending.size>=96)pending.remove(pending.keys.first())
-                pending[key]=Request(key,context.applicationContext?:context,component,original,onReady,epoch)
+                pending[key]=Request(key,context.applicationContext?:context,component,source,onReady,epoch)
                 IconGlassPipelineTrace.record(component,"mask","queued ${key.identity}/${key.generation}")
             }
             if(!running) {
@@ -139,7 +146,11 @@ internal object IconGlassMasks {
         return prepared.copy(foreground=normalized,relief=prepared.relief || tonal!=null)
     }
     private fun prepareRaw(request:Request):Prepared? {
-        IconGlassLibraryRuntime.create(request.context,request.component?.packageName,SIZE)?.let {return it}
+        if (request.key.authored != null) {
+            if (IconGlassLibraryRuntime.artworkKey(request.component?.packageName) != request.key.authored) return null
+            return IconGlassLibraryRuntime.create(request.context,request.component?.packageName,SIZE)
+        }
+        val original=request.original ?: return null
         IconGlassDynamicIcons.create(request.component?.packageName,SIZE)?.let {return it}
         val icon=loadActivityIcon(request)
         IconGlassDefaultIcon.create(request.context,icon,SIZE)?.let {return it}
@@ -151,22 +162,22 @@ internal object IconGlassMasks {
                     ?.takeIf {it!==icon}?.apply {setBounds(0,0,SIZE,SIZE)}
             }.getOrNull()
             if(adaptive!=null) {
-                if(Build.VERSION.SDK_INT>=33) {
-                    adaptive.monochrome?.let {mono ->
-                        usefulDrawable(mono,request.context,Rect(mono.bounds))?.let {return Prepared(it,"adaptive-monochrome")}
-                    }
-                }
                 // COS themes can return a nominal AdaptiveIconDrawable with no foreground.
                 // Java's platform type does not make this non-null at runtime.
                 adaptive.foreground?.let {foreground ->
                     usefulDrawable(foreground,request.context,Rect(foreground.bounds))
                         ?.let {return Prepared(it,"adaptive-foreground")}
                 }
+                if(Build.VERSION.SDK_INT>=33) {
+                    adaptive.monochrome?.let {mono ->
+                        usefulDrawable(mono,request.context,Rect(mono.bounds))?.let {return Prepared(it,"adaptive-monochrome")}
+                    }
+                }
             }
         }
-        if(request.original.isRecycled || request.epoch!=epoch)return null
+        if(original.isRecycled || request.epoch!=epoch)return null
         // copy() owns a software buffer even when Launcher supplied a HARDWARE bitmap.
-        val copy=request.original.copy(Bitmap.Config.ARGB_8888,false)?:return null
+        val copy=original.copy(Bitmap.Config.ARGB_8888,false)?:return null
         val scaled=try {Bitmap.createScaledBitmap(copy,SIZE,SIZE,true)}catch(error:Throwable) {copy.recycle();throw error}
         if(scaled!==copy)copy.recycle()
         try {

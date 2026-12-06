@@ -101,6 +101,7 @@ internal object AodTransitionHook {
                 }
             }.also(prefs::registerOnSharedPreferenceChangeListener)
             installed = true
+            installClockTicks(api, loader)
             onMain { updateStyle() }
         }.onFailure { Lg.w("DreamGlass-AodTransition", "Native AOD transition hook unavailable", it) }
     }
@@ -168,10 +169,33 @@ internal object AodTransitionHook {
         }
     }
 
-    fun tickClock() {
-        if (!installed || phase != AodTransitionPhase.AOD || animator != null) return
-        layer?.takeIf { it.visibility == View.VISIBLE && it.display?.state != Display.STATE_OFF }
-            ?.updateAmbientClock()
+    private fun installClockTicks(api: XposedInterface, loader: ClassLoader) {
+        fun hook(owner: String, name: String, vararg parameters: Class<*>) {
+            runCatching {
+                val method = Class.forName(owner, false, loader).getDeclaredMethod(name, *parameters)
+                check(method.returnType == Void.TYPE)
+                api.hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
+                    try {
+                        chain.proceed()
+                    } finally {
+                        tickClock()
+                    }
+                }
+            }
+        }
+        // Use the ROM's own minute wakeups. No extra alarms or wake locks.
+        hook("com.android.systemui.doze.DozeUi\$\$ExternalSyntheticLambda0", "onAlarm")
+        hook("com.android.systemui.keyguard.domain.interactor.DozeInteractor", "dozeTimeTick")
+        hook("com.oplus.systemui.aod.aodclock.off.clock.DefaultClockView", "updateTime",
+            Boolean::class.javaPrimitiveType!!, Boolean::class.javaPrimitiveType!!)
+    }
+
+    fun tickClock(force: Boolean = false) {
+        if (!installed) return
+        onMain {
+            if (phase != AodTransitionPhase.AOD) return@onMain
+            layer?.takeIf { it.isAttachedToWindow && it.visibility == View.VISIBLE }?.updateAmbientClock(force)
+        }
     }
 
     private fun mount(host: FrameLayout): LockTransitionLayer? = runCatching {

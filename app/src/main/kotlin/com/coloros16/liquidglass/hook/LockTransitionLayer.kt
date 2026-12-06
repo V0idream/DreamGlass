@@ -66,6 +66,18 @@ internal data class AodBattery(val percent: Int, val charging: Boolean) {
     }
 }
 
+internal class AodClockMinute {
+    var value = Long.MIN_VALUE
+        private set
+
+    fun update(now: Long, force: Boolean = false): Boolean {
+        val minute = Math.floorDiv(now, 60_000L)
+        if (minute == value && !force) return false
+        value = minute
+        return true
+    }
+}
+
 internal class LockTransitionLayer(context: Context, private val preview: Boolean = false) : View(context) {
     var wallpaper: Bitmap? = null
         set(value) {
@@ -110,7 +122,7 @@ internal class LockTransitionLayer(context: Context, private val preview: Boolea
     private var ambientTime = ""
     private var ambientDate = ""
     private var batteryText = ""
-    private var ambientMinute = 0L
+    private val ambientMinute = AodClockMinute()
 
     init {
         isClickable = false
@@ -124,14 +136,19 @@ internal class LockTransitionLayer(context: Context, private val preview: Boolea
             intArrayOf(0xff293b59.toInt(), 0xff627b93.toInt(), 0xffb49882.toInt()), null, Shader.TileMode.CLAMP)
     }
 
-    fun updateAmbientClock() {
-        val now = Date()
+    fun updateAmbientClock(force: Boolean = false) {
+        if (readAmbientClock(force)) invalidate()
+    }
+
+    private fun readAmbientClock(force: Boolean = false): Boolean {
+        val millis = System.currentTimeMillis()
+        if (!ambientMinute.update(millis, force)) return false
+        val now = Date(millis)
         val locale = Locale.getDefault()
         ambientTime = DateFormat.getTimeFormat(context).format(now)
         ambientDate = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "MMMdEEE"), now).toString()
-        ambientMinute = now.time / 60_000L
         describePreview()
-        invalidate()
+        return true
     }
 
     private fun describePreview() {
@@ -157,14 +174,16 @@ internal class LockTransitionLayer(context: Context, private val preview: Boolea
         if (!preview && p == 1f) return
         val seam = LockTransitionMotion.ease(p, .88f, 1f)
         val ambient = 1f - LockTransitionMotion.ease(p, .035f, .32f)
+        if (ambient > 0f) readAmbientClock()
         val saved = canvas.save()
         // Release the canvas into the ROM's ordinary lockscreen after the wallpaper opens.
         if (!preview && seam > 0f) canvas.saveLayerAlpha(area, (255f * (1f - seam)).toInt())
         try {
             canvas.drawColor(Color.BLACK)
             val unit = min(area.width(), area.height())
-            val x = ((ambientMinute % 7L) - 3L) * unit * .003f * ambient
-            val y = (((ambientMinute / 7L) % 7L) - 3L) * unit * .003f * ambient
+            val minute = ambientMinute.value
+            val x = ((minute % 7L) - 3L) * unit * .003f * ambient
+            val y = (((minute / 7L) % 7L) - 3L) * unit * .003f * ambient
             val lifted = canvas.save()
             try {
                 canvas.translate(x, y)

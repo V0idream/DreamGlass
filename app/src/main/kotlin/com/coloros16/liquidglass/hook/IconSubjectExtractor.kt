@@ -137,7 +137,7 @@ internal object IconSubjectExtractor {
             val a=(opacity*255f).roundToInt().coerceIn(0,255)
             val chromaticTone=(tone*.76f+.12f+(red[i]-blue[i])/255f*.12f).coerceIn(0f,1f)
             val heightValue=(35f+chromaticTone*200f).roundToInt().coerceIn(0,255)
-            output[i]=if(a==0)0 else (a shl 24) or (heightValue shl 16) or (heightValue shl 8) or heightValue
+            output[i]=reliefPixel(a,heightValue,red[i].roundToInt(),green[i].roundToInt(),blue[i].roundToInt())
         }
         return Result(output,if(reliable)"subject-saliency" else "subject-relief")
     }
@@ -147,7 +147,7 @@ internal object IconSubjectExtractor {
         val palette=HashMap<Int,Int>();val tones=ArrayList<Float>()
         fun tone(c:Int):Float {
             val r=c shr 16 and 255;val g=c shr 8 and 255;val b=c and 255
-            return r*.2126f+g*.7152f+b*.0722f+(r-b)*.12f
+            return r*.2126f+g*.7152f+b*.0722f+(r-b)*.12f+(g-(r+b)*.5f)*.10f
         }
         for(c in pixels)if(c ushr 24>200) {
             val key=((c shr 16 and 255)/40)*49+((c shr 8 and 255)/40)*7+(c and 255)/40
@@ -155,14 +155,24 @@ internal object IconSubjectExtractor {
         }
         if(tones.isEmpty() || palette.count {it.value>=maxOf(3,tones.size/20)}<2)return null
         tones.sort();val low=tones[tones.size/20];val high=tones[tones.size*19/20]
-        if(high-low<10f)return null
+        if(high-low<10f && pixels.none {c ->
+            val r=c shr 16 and 255;val g=c shr 8 and 255;val b=c and 255
+            c ushr 24>200 && maxOf(r,g,b)-minOf(r,g,b)>=28
+        })return null
+        val span=maxOf(18f,high-low)
+        val midpoint=(low+high)*.5f
         return IntArray(pixels.size) {i ->
-            val a=pixels[i] ushr 24
-            if(a==0)0 else {
-                val v=(40+((tone(pixels[i])-low)/(high-low)).coerceIn(0f,1f)*195).roundToInt()
-                (a shl 24) or (v shl 16) or (v shl 8) or v
-            }
+            val c=pixels[i]
+            val v=(40+((tone(c)-midpoint)/span+.5f).coerceIn(0f,1f)*195).roundToInt()
+            reliefPixel(c ushr 24,v,c shr 16 and 255,c shr 8 and 255,c and 255)
         }
+    }
+
+    private fun reliefPixel(alpha:Int,level:Int,red:Int,green:Int,blue:Int):Int {
+        if(alpha==0)return 0
+        val light=red*.2126f+green*.7152f+blue*.0722f
+        fun channel(value:Int)=(level+(value-light)*.20f).roundToInt().coerceIn(0,255)
+        return (alpha shl 24) or (channel(red) shl 16) or (channel(green) shl 8) or channel(blue)
     }
 
     /** Centre and fit actual ink, not source padding. Also fixes small emblems at top-left. */

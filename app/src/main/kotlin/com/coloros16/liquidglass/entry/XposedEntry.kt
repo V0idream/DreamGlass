@@ -130,6 +130,7 @@ class XposedEntry : XposedModule() {
         Lg.i(TAG, "hot-reload: approving (old-class callback)")
         try {
             FluidIslandHook.shutdown()
+            com.coloros16.liquidglass.hook.StatusBarHardwareHook.shutdown()
             BlurDrawHook.shutdownForHotReload()
         } catch (t: Throwable) {
             Lg.w(TAG, "hot-reload: shutdown step failed", t)
@@ -256,6 +257,8 @@ class XposedEntry : XposedModule() {
     }
 
     private fun installHooks(classLoader: ClassLoader) {
+        runCatching { com.coloros16.liquidglass.hook.StatusBarHardwareHook.install(this, classLoader) }
+            .onFailure { Lg.w(TAG, "SystemUI hardware gauge unavailable", it) }
         // 仅 SystemUI 进程：Hook B 绘制替换 / Hook C 场景过滤（占位实现；类名/方法名来自旧版反编译，待新版核对）。
         // Hook A（BlurService 端原图注入）已随 [2026-08-13 用户决定] 全移除——系统模糊管线原样，
         // 玻璃源 = SystemUI 端每元素背景源（BlurDrawHook 内 captureDisplay）。

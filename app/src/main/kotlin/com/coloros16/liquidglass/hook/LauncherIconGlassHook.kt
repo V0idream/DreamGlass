@@ -60,7 +60,7 @@ internal object LauncherIconGlassHook {
         private val motionRect=RectF()
         private val lastMotion=RectF(Float.NaN,0f,0f,0f)
         var ancestryParent=WeakReference<View>(null);var ancestryRoot=WeakReference<View>(null);var ancestryRevision=-1
-        var blocked=false;var desktop=false;var suggestion=false
+        var blocked=false;var desktop=false;var suggestion=false;var folderChild=false
         var engine=WeakReference<Any>(null)
         var tag:Any?=null;var container=Long.MIN_VALUE;var component:ComponentName?=null;var userId=0
         var signature=0;var revision=-1
@@ -111,7 +111,7 @@ internal object LauncherIconGlassHook {
             ancestryParent.clear();ancestryRoot.clear();ancestryRevision=-1;engine.clear()
         }
     }
-    private class Artwork(val source:Bitmap,val generation:Int,val mask:IconGlassMasks.Prepared,val variant:String,
+    private class Artwork(val source:Bitmap?,val generation:Int,val mask:IconGlassMasks.Prepared,val variant:String,
         val component:ComponentName?,val userId:Int) {
         private var settings:IconGlassMaterial.Params?=null
         private var last:IconGlassMaterial.Params?=null
@@ -129,6 +129,7 @@ internal object LauncherIconGlassHook {
     private val owner=ScopedDrawOwner<Draw>()
     private class FolderDraw(val host:View,val canvas:Canvas,val base:Matrix) {
         val slots=java.util.IdentityHashMap<Drawable,Draw>()
+        var preparedItems:Any?=null
         var prefabsReady=false
     }
     private val folderOwner=ScopedDrawOwner<FolderDraw>()
@@ -280,7 +281,7 @@ internal object LauncherIconGlassHook {
         hosts[view]=it;view.addOnAttachStateChangeListener(it)
         if(view.viewTreeObserver.isAlive)view.viewTreeObserver.addOnPreDrawListener(it)
     }
-    private fun metadata(item:Any):Metadata=itemMetadata[item] ?: run {
+    private fun metadata(item:Any):Metadata=itemMetadata[item]?.takeIf {it.component!=null} ?: run {
         val component=IconGlassIdentityAccess.component(item)
         val user=runCatching {(field(item.javaClass,"user")?.get(item) as? UserHandle)?.hashCode() ?: 0}.getOrDefault(0)
         val container=runCatching {(field(item.javaClass,"container")?.get(item) as? Number)?.toLong() ?: Long.MIN_VALUE}.getOrDefault(Long.MIN_VALUE)
@@ -290,18 +291,25 @@ internal object LauncherIconGlassHook {
         val c=contract ?: return false
         if(!enabled)return false
         val tag=item ?: return false
-        if(state.tag!==tag) {
+        if(state.tag!==tag || state.component==null) {
             val meta=metadata(tag)
             state.tag=tag;state.container=meta.container;state.component=meta.component;state.userId=meta.user
         }
         val direct=view.parent as? View;val root=view.rootView
         if(state.ancestryParent.get()!==direct || state.ancestryRoot.get()!==root || state.ancestryRevision!=scopeRevision) {
             state.ancestryParent=WeakReference(direct);state.ancestryRoot=WeakReference(root);state.ancestryRevision=scopeRevision
-            state.blocked=false;state.desktop=false;state.suggestion=false
+            state.blocked=false;state.desktop=false;state.suggestion=false;state.folderChild=false
             var parent=direct;var depth=0
             while(parent!=null && depth++<32) {
                 val node=parent
                 if(IconGlassPolicy.blockedParent(node.javaClass.name))state.blocked=true
+                if(!state.folderChild) {
+                    var type:Class<*>?=node.javaClass
+                    while(type!=null && !state.folderChild) {
+                        state.folderChild=IconGlassPolicy.folderParent(type.name)
+                        type=type.superclass
+                    }
+                }
                 if(node.javaClass.name=="com.android.launcher3.OplusHotseat" || node.javaClass.name=="com.android.launcher3.Hotseat")state.desktop=true
                 if(verifiedSuggestionCards[node]==true || isTitleCard(node))state.suggestion=state.suggestion || verifiedSuggestionCards[node]==true || isSuggestionCard(node)
                 parent=node.parent as? View
@@ -313,7 +321,7 @@ internal object LauncherIconGlassHook {
         if(suggestionImage && !state.suggestion)return false
         val display=if(folderPreview || suggestionImage)0 else c.display.getInt(view)
         return IconGlassPolicy.eligible(display,state.container,shown,interactive,locked,powerSave,state.blocked,
-            state.desktop,folderPreview,state.suggestion)
+            state.desktop,folderPreview,state.suggestion,state.folderChild)
     }
 
     private fun isTitleCard(view:View):Boolean {
@@ -461,6 +469,7 @@ internal object LauncherIconGlassHook {
     }
     private fun prepareNative(view:View,state:State,drawable:Drawable) {
         val c=contract ?: return
+        observeScreen(view.context)
         runCatching {ensureNativeEngine(view,state)}.onFailure(::report)
         val native=if(c.fast.isInstance(drawable))c.bitmap.get(drawable) as? Bitmap else null
         if(native!=null && LauncherIconGlassAssets.currentFor(native,view.tag)) {
@@ -469,13 +478,13 @@ internal object LauncherIconGlassHook {
             return
         }
         if(native!=null)LauncherIconGlassAssets.restoreStaleBinding(drawable,native)
-        val source=hostSource(view,drawable) ?: run {
+        val source=hostSource(view,drawable)
+        if(source==null && (!IconGlassLibraryRuntime.contains(state.component?.packageName) || !IconGlassHostSlot.supported(view))) {
             IconGlassPipelineTrace.record(state.component,"source","missing drawable=${drawable.javaClass.simpleName}");return
         }
         state.screenRect.set(iconBounds(view) ?: drawable.bounds)
         if(state.screenRect.isEmpty)return
         state.global.reset();view.transformMatrixToGlobal(state.global);state.global.mapRect(state.screenRect)
-        observeScreen(view.context)
         RuntimeDiagnostics.mark("icon_glass_prepare","已从 View 入口请求图标准备，不依赖 Drawable 内层 Hook")
         LauncherIconGlassBinding.prepare(view,drawable,view.tag,source,state.component,state.userId,
             state.screenRect,params,artworkReady)
@@ -498,6 +507,13 @@ internal object LauncherIconGlassHook {
         val bounds=iconBounds(view) ?: return owner.run(scope) {chain.proceed()}
         if(runCatching {contract?.visible?.invoke(view)==false}.getOrDefault(false))
             return owner.run(scope) {IconGlassLiveSurface.restore(view);chain.proceed()}
+        if(IconGlassLibraryRuntime.contains(scope.component?.packageName) && usableOriginal(nativeBitmap(scope))==null &&
+            runCatching {draw(scope,canvas,bounds)}.onFailure(::report).getOrDefault(false)) {
+            IconGlassLiveSurface.restore(view)
+            val saved=canvas.save()
+            canvas.clipOutRect(bounds)
+            return try {owner.run(null) {chain.proceed()}} finally {canvas.restoreToCount(saved)}
+        }
         // A generated FastBitmapDrawable already occupies the native compound slot.
         // Keep OEM icon animation, native Paint alpha, press scale and badges together.
         // Live content is routed through drawWithoutDot by the native engine hook below;
@@ -675,6 +691,16 @@ internal object LauncherIconGlassHook {
             if(painted || (enabled && fallback(scope,canvas,rect)))null else chain.proceed()
         }
     }
+    private fun nativeBitmap(scope:Draw):Bitmap? {
+        val c=contract ?: return null
+        return scope.source ?: (scope.drawable as? BitmapDrawable)?.bitmap ?:
+            (if(c.fast.isInstance(scope.drawable))c.bitmap.get(scope.drawable) as? Bitmap
+                else IconGlassRecordingSources.get(scope.drawable))
+    }
+
+    private fun usableOriginal(bitmap:Bitmap?):Bitmap? =
+        bitmap?.let(LauncherIconGlassAssets::original)?.takeUnless {it.isRecycled || it.width<16 || it.height<16}
+
     private fun draw(scope:Draw,canvas:Canvas,rect:Rect):Boolean {
         scope.state.liveMaterialPainted=false
         if(IconGlassRecordingSources.isRecording())return false
@@ -686,25 +712,26 @@ internal object LauncherIconGlassHook {
             (field(scope.drawable.javaClass,"mMonoPaint") ?: c.paint)?.get(scope.drawable) as? Paint else null
         val alpha=nativePaint?.alpha ?: scope.drawable.alpha
         if(alpha<=0)return true // Skip masks, wallpaper mapping and GPU work, but keep native text/badges.
-        val raw=scope.source ?: (scope.drawable as? BitmapDrawable)?.bitmap ?:
-            (if(c.fast.isInstance(scope.drawable))c.bitmap.get(scope.drawable) as? Bitmap else IconGlassRecordingSources.get(scope.drawable)) ?: return false
-        val original=LauncherIconGlassAssets.original(raw)
-        // Low-res placeholders must remain eligible for the launcher's real icon load.
-        if(original.isRecycled || original.width<16 || original.height<16)return false
-        if(!liveMode && !mayProtect(view,rect))LauncherIconGlassAssets.prefabFor(scope.item ?: view.tag)?.let {prefab ->
-            LauncherIconGlassAssets.apply(view,scope.drawable,scope.item ?: view.tag,original,prefab)
+        val raw=nativeBitmap(scope)
+        val original=usableOriginal(raw)
+        // Authored library artwork is usable even if the native slot is vector-backed,
+        // recycled, or still displaying a low-resolution placeholder.
+        if(original==null && !IconGlassLibraryRuntime.contains(scope.component?.packageName))return false
+        if(original!=null && !liveMode && !mayProtect(view,rect))LauncherIconGlassAssets.prefabFor(scope.item ?: view.tag)?.let {prefab ->
+            if(!scope.folderPreview)LauncherIconGlassAssets.apply(view,scope.drawable,scope.item ?: view.tag,original,prefab)
             if(LauncherIconGlassAssets.drawCached(scope.drawable,canvas,rect))return true
             canvas.drawBitmap(prefab,null,rect,Paint(Paint.FILTER_BITMAP_FLAG).apply {this.alpha=scope.drawable.alpha});return true
         }
         observeScreen(view.context)
         val cachedArtwork=state.artwork[scope.drawable]
         val artworkVariant=IconGlassDynamicIcons.variant(scope.component?.packageName)
-        val artwork=cachedArtwork?.takeIf {it.source===original && it.generation==original.generationId &&
+        val generation=original?.generationId ?: 0
+        val artwork=cachedArtwork?.takeIf {it.source===original && it.generation==generation &&
             it.component==scope.component && it.userId==scope.userId && it.variant==artworkVariant} ?:
             IconGlassMasks.resolve(view.context,scope.component,scope.userId,original,artworkReady)?.let {
-                Artwork(original,original.generationId,it,artworkVariant,scope.component,scope.userId)
+                Artwork(original,generation,it,artworkVariant,scope.component,scope.userId)
                     .also {ready -> state.artwork[scope.drawable]=ready}
-            } ?: return fallback(scope,canvas,rect)
+            } ?: return original!=null && fallback(scope,canvas,rect)
         val mask=artwork.mask
         // Compare matrices within this same Canvas to remove an arbitrary recording origin.
         // Native compound-drawable placement and FastBitmapDrawable transforms stay included.
@@ -724,11 +751,11 @@ internal object LauncherIconGlassHook {
         val disabled=if(c.fast.isInstance(scope.drawable))c.disabled?.invoke(scope.drawable) as? Boolean ?: false else !view.isEnabled
         state.bounds.set(rect)
         val item=scope.item ?: view.tag
-        val generated=if(LauncherIconGlassAssets.currentFor(raw,item))raw else LauncherIconGlassAssets.generated(original,item) ?:
-            LauncherIconGlassAssets.request(original,mask.foreground,backdrop,crop,
+        val generated=if(original==null || raw==null)null else if(LauncherIconGlassAssets.currentFor(raw,item))raw
+            else LauncherIconGlassAssets.generated(original,item) ?: LauncherIconGlassAssets.request(original,mask.foreground,backdrop,crop,
                 artwork.style(params),artworkReady,LauncherIconGlassAssets.identity(scope.item ?: view.tag),background?.sharpBitmap ?: backdrop)
-        if(generated!=null) {
-            if(raw!==generated)LauncherIconGlassAssets.apply(view,scope.drawable,scope.item ?: view.tag,original,generated)
+        if(generated!=null && original!=null) {
+            if(raw!==generated && !scope.folderPreview)LauncherIconGlassAssets.apply(view,scope.drawable,item,original,generated)
             if(safeMapping==null && (!liveMode || background==null || mask.passthrough)) {
                 if(LauncherIconGlassAssets.drawCached(scope.drawable,canvas,rect))return true
                 canvas.drawBitmap(generated,null,rect,Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {this.alpha=alpha})
@@ -749,7 +776,7 @@ internal object LauncherIconGlassHook {
         }
         if(result && scope.suggestionImage)suggestionRendered(view)
         if(result)RuntimeDiagnostics.mark("icon_glass_source_${mask.kind}","图标轮廓来源：${mask.kind}")
-        return result || fallback(scope,canvas,rect)
+        return result || (original!=null && fallback(scope,canvas,rect))
     }
 
     private fun fallback(scope:Draw,canvas:Canvas,rect:Rect):Boolean {
@@ -800,6 +827,10 @@ internal object LauncherIconGlassHook {
             if(IconGlassRecordingSources.isRecording() || scope==null || scope.drawable!==chain.getThisObject() || canvas!==scope.canvas || canvas==null || !enabled)
                 return@intercept chain.proceed()
             val source=scope.source ?: IconGlassRecordingSources.get(scope.drawable)
+            if(source==null && IconGlassLibraryRuntime.contains(scope.component?.packageName)) {
+                if(runCatching {draw(scope,canvas,scope.drawable.bounds)}.onFailure(::report).getOrDefault(false))return@intercept null
+                return@intercept chain.proceed()
+            }
             if(source!=null && runCatching {draw(scope.copy(source=source),canvas,scope.drawable.bounds)}.getOrDefault(false))return@intercept null
             val rect=Rect(scope.drawable.bounds)
             val recorded=IconGlassRecordingSources.record(scope.drawable,rect.width(),rect.height(),Rect(0,0,rect.width(),rect.height()),artworkReady) {target ->
@@ -1129,8 +1160,8 @@ internal object LauncherIconGlassHook {
     }
 
     private fun prepareFolderItem(view:View,item:Any,ready:()->Unit) {
-        val source=LauncherIconGlassAssets.sourceForItem(item) ?: return
         val meta=metadata(item)
+        val source=LauncherIconGlassBinding.source(LauncherIconGlassAssets.sourceForItem(item),meta.component) ?: return
         val position=IntArray(2);view.getLocationOnScreen(position)
         val size=minOf(view.width,view.height).coerceAtLeast(48).toFloat()
         val screen=RectF(position[0].toFloat(),position[1].toFloat(),position[0]+size,position[1]+size)
@@ -1139,6 +1170,67 @@ internal object LauncherIconGlassHook {
             screen,params,completed,wallpaperReady=artworkReady) ?: return
         LauncherIconGlassAssets.primeItem(item,generated)
         RuntimeDiagnostics.mark("icon_folder_warm","已在文件夹关闭时准备首屏图标模型缓存；空闲分片，不抓屏")
+    }
+
+    private fun prepareFolderSlots(module:XposedInterface,slots:IconGlassPreviewSlots,
+        scope:FolderDraw,roots:Iterable<*>,size:Float):Boolean {
+        if(scope.preparedItems===roots)return false
+        scope.preparedItems=roots
+        scope.prefabsReady=false
+        val c=contract ?: return false
+        val state=state(scope.host)
+        var allReady=true;var visited=0;var changed=false
+        slots.visit(roots) {slot ->
+            val item=slot.item ?: return@visit
+            visited++
+            val meta=metadata(item)
+            val native=(slot.drawable as? BitmapDrawable)?.bitmap ?:
+                (if(c.fast.isInstance(slot.drawable))c.bitmap.get(slot.drawable) as? Bitmap else null)
+            val raw=LauncherIconGlassAssets.sourceForItem(item) ?: native ?: IconGlassRecordingSources.get(slot.drawable)
+            val source=LauncherIconGlassBinding.source(raw,meta.component)
+            state.screenRect.set(slot.x,slot.y,slot.x+size*slot.scale,slot.y+size*slot.scale)
+            state.global.reset();scope.host.transformMatrixToGlobal(state.global);state.global.mapRect(state.screenRect)
+            val generated=source?.let {LauncherIconGlassBinding.prepareBitmap(scope.host.context,item,it,
+                meta.component,meta.user,state.screenRect,params,artworkReady)}
+            allReady=allReady && generated!=null
+            val drawable=if(generated!=null && source!=null)LauncherIconGlassAssets.applySlot(slot.owner,slot.field,
+                slot.drawable,item,source,generated) else slot.drawable
+            changed=changed || drawable!==slot.drawable || (generated!=null && native!==generated)
+            mountDrawableOverride(module,drawable.javaClass)
+            scope.slots[drawable]=Draw(state,drawable,scope.canvas,scope.base,item,true,source,
+                component=meta.component,userId=meta.user)
+        }
+        scope.prefabsReady=visited>0 && allReady
+        return changed
+    }
+
+    private fun mountCachedFolderPreview(module:XposedInterface,loader:ClassLoader,slots:IconGlassPreviewSlots) {
+        runCatching {
+            val type=Class.forName("com.android.launcher3.folder.FolderPreviewDrawable",false,loader)
+            val draw=type.getDeclaredMethod("draw",Canvas::class.java)
+            val items=type.getMethod("getItemList")
+            val iconSize=field(type,"mIconSize") ?: return
+            module.hook(draw).setExceptionMode(ExceptionMode.PROTECTIVE).intercept {chain ->
+                val drawable=chain.getThisObject() as? Drawable
+                val host=drawable?.callback as? View
+                val canvas=chain.getArg(0) as? Canvas
+                if(main() && canvas?.isHardwareAccelerated==true && host!=null &&
+                    !IconGlassRecordingSources.isRecording())runCatching {
+                    preferences()
+                    if(inspect(host,state(host),host.tag,true)) {
+                        observeScreen(host.context)
+                        val roots=items.invoke(drawable) as? Iterable<*> ?: return@runCatching
+                        val base=Matrix();canvas.getMatrix(base)
+                        val scope=FolderDraw(host,canvas,base)
+                        if(prepareFolderSlots(module,slots,scope,roots,iconSize.getInt(drawable).toFloat())) {
+                            drawable.invalidateSelf()
+                        }
+                    }
+                }.onFailure(::report)
+                chain.proceed()
+            }
+            runCatching {module.deoptimize(draw)}.onFailure(::report)
+        }.onFailure(::report)
     }
 
     /** Closed folder preview icons are manually painted by the manager, not child TextViews.
@@ -1157,9 +1249,13 @@ internal object LauncherIconGlassHook {
                 field(paramsType,"transX") ?: error("Missing preview x"),
                 field(paramsType,"transY") ?: error("Missing preview y"),
                 field(paramsType,"scale") ?: error("Missing preview scale"),stacked,stacked?.getMethod("getCurrentStackedParams"))
-            val pageEntry = IconGlassFolderPreviewContract.pageEntry(manager)
-            val cacheEntry = manager.getDeclaredMethod("drawCache",Canvas::class.java,Integer.TYPE,java.lang.Boolean::class.java)
-            val paramsEntries=mutableListOf(pageEntry to 2)
+            mountCachedFolderPreview(module,loader,slots)
+            val cacheEntry = runCatching {
+                manager.getDeclaredMethod("drawCache",Canvas::class.java,Integer.TYPE,java.lang.Boolean::class.java)
+            }.getOrNull()
+            val paramsEntries=mutableListOf<Pair<Method,Int>>()
+            runCatching {IconGlassFolderPreviewContract.pageEntry(manager)}.getOrNull()?.let {paramsEntries.add(it to 2)}
+            IconGlassFolderPreviewContract.listEntries(manager).forEach {paramsEntries.add(it to 1)}
             big?.declaredMethods?.firstOrNull {it.name=="drawParamsWithAlpha" && it.returnType==Void.TYPE &&
                 it.parameterTypes.contentEquals(arrayOf(Canvas::class.java,java.util.ArrayList::class.java,
                     Int::class.javaPrimitiveType,Boolean::class.javaPrimitiveType))
@@ -1185,10 +1281,9 @@ internal object LauncherIconGlassHook {
                     if(main() && canvas?.isHardwareAccelerated==true && host!=null && !IconGlassRecordingSources.isRecording())runCatching {
                         preferences()
                         if(enabled && inspect(host,state(host),host.tag,true)) {
+                            observeScreen(host.context)
                             IconGlassFolderWarmup.observe(host,prefsRevision,IconGlassWallpaper.revision(),
                                 {enabled && interactive && !locked && !powerSave},::prepareFolderItem)
-                        }
-                        if(enabled && inspect(host,state(host),host.tag,true)) {
                             val base=Matrix();canvas.getMatrix(base);scope=FolderDraw(host,canvas,base)
                         }
                     }.onFailure(::report)
@@ -1199,7 +1294,7 @@ internal object LauncherIconGlassHook {
             managers.flatMap {it.declaredMethods.asList()}
                 .filter {it.name in setOf("draw","drawParams","drawParamsWithAlpha","drawPreviewItem")}
                 .forEach {runCatching {module.deoptimize(it)}.onFailure(::report)}
-            module.hook(cacheEntry)
+            if(cacheEntry!=null)module.hook(cacheEntry)
                 .setExceptionMode(ExceptionMode.PROTECTIVE).intercept {chain ->
                     val scope=folderOwner.current()
                     if(scope!=null && enabled && managerHost.get(chain.getThisObject())===scope.host &&
@@ -1208,40 +1303,8 @@ internal object LauncherIconGlassHook {
             for((entry,itemsArg) in paramsEntries)module.hook(entry).setExceptionMode(ExceptionMode.PROTECTIVE).intercept {chain ->
                 val scope=folderOwner.current()
                 if(scope!=null && enabled && managerHost.get(chain.getThisObject())===scope.host && chain.getArg(0)===scope.canvas)runCatching {
-                    scope.prefabsReady=false
                     val roots=chain.getArg(itemsArg) as? Iterable<*> ?: return@runCatching
-                    val size=intrinsic.getFloat(chain.getThisObject())
-                    var allReady=true;var visited=0;var changed=false
-                    slots.visit(roots) {slot ->
-                        val item=slot.item ?: return@visit
-                        visited++
-                        val meta=metadata(item);val state=state(scope.host)
-                        val c=contract ?: return@visit
-                        val raw=LauncherIconGlassAssets.sourceForItem(item) ?: (slot.drawable as? BitmapDrawable)?.bitmap ?:
-                            (if(c.fast.isInstance(slot.drawable))c.bitmap.get(slot.drawable) as? Bitmap else null) ?:
-                            IconGlassRecordingSources.get(slot.drawable)
-                        if(raw==null) {
-                            allReady=false;mountDrawableOverride(module,slot.drawable.javaClass)
-                            scope.slots[slot.drawable]=Draw(state,slot.drawable,scope.canvas,scope.base,item,true,
-                                component=meta.component,userId=meta.user)
-                            return@visit
-                        }
-                        val old=(slot.drawable as? BitmapDrawable)?.bitmap ?:
-                            (if(c.fast.isInstance(slot.drawable))c.bitmap.get(slot.drawable) as? Bitmap else null)
-                        val source=LauncherIconGlassAssets.original(raw)
-                        state.screenRect.set(slot.x,slot.y,slot.x+size*slot.scale,slot.y+size*slot.scale)
-                        state.global.reset();scope.host.transformMatrixToGlobal(state.global);state.global.mapRect(state.screenRect)
-                        val generated=LauncherIconGlassBinding.prepareBitmap(scope.host.context,item,source,meta.component,meta.user,
-                            state.screenRect,params,artworkReady)
-                        if(generated==null)allReady=false
-                        if(generated!=null && old!==generated)changed=true
-                        val drawable=if(generated!=null)LauncherIconGlassAssets.applySlot(scope.host,slot.owner,slot.field,
-                            slot.drawable,item,source,generated) else slot.drawable
-                        mountDrawableOverride(module,drawable.javaClass)
-                        scope.slots[drawable]=Draw(state,drawable,scope.canvas,scope.base,item,true,source,
-                            component=meta.component,userId=meta.user)
-                    }
-                    scope.prefabsReady=visited>0 && allReady
+                    val changed=prepareFolderSlots(module,slots,scope,roots,intrinsic.getFloat(chain.getThisObject()))
                     // Once all children contain prefabs, keep the native RenderNode cache.
                     // Invalidate it once per actual bitmap replacement, never every swipe frame.
                     if(changed)(previewCaches?.get(chain.getThisObject()) as? Map<*,*>)?.values?.forEach {
