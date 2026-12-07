@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.view.Display
 import android.view.Gravity
 import android.view.View
@@ -97,15 +98,23 @@ internal object StatusBarHardwareHook {
 
     private class Binding(val root: View, private val icons: View, private val parent: LinearLayout,
                           private val prefs: SharedPreferences) : View.OnAttachStateChangeListener {
+        private data class Capture(val reading: HardwareReadings.Reading, val time: Long)
+
         private val handler = Handler(Looper.getMainLooper())
         private val worker = RuntimeWorkPolicy.executor("DreamGlass-status-hardware")
         private val pipe = HardwareSensorPipe(root = false)
         private val context = root.context
+        private val batterySensor = BatterySensor(context)
         private val view = HardwareLoadView(context) { guarded(::refreshSchedule) }
         private val tick = Runnable { guarded(::sample) }
         private var moduleContext: Context? = null
-        private var previousCpu: HardwareReadings.CpuTicks? = null
-        private var previousPercent: Int? = null
+        private val recentCpu = HardwareReadings.RecentValue<HardwareReadings.CpuTicks>()
+        private val recentCpuPercent = HardwareReadings.RecentValue<Int>()
+        private val recentCpuClock = HardwareReadings.RecentValue<HardwareReadings.Clock>()
+        private val recentGpuPercent = HardwareReadings.RecentValue<Int>()
+        private val recentGpuClock = HardwareReadings.RecentValue<HardwareReadings.Clock>()
+        private val recentBatteryPower = HardwareReadings.RecentValue<HardwareReadings.BatteryPower>()
+        private val recentBatteryPercent = HardwareReadings.RecentValue<Int>()
         private var tintDispatcher: Any? = null
         private var tintReceiver: Any? = null
         private var tintType: Class<*>? = null
@@ -198,8 +207,14 @@ internal object StatusBarHardwareHook {
             if (next == active) return
             active = next
             generation++
-            previousCpu = null
-            previousPercent = null
+            recentCpu.clear()
+            recentCpuPercent.clear()
+            recentCpuClock.clear()
+            recentGpuPercent.clear()
+            recentGpuClock.clear()
+            recentBatteryPower.clear()
+            recentBatteryPercent.clear()
+            view.show(HardwareLoadView.Sample(null, null, null, null, null, null))
             handler.removeCallbacks(tick)
             if (active) handler.post(tick)
         }
@@ -212,17 +227,16 @@ internal object StatusBarHardwareHook {
             val token = generation
             try {
                 worker.execute {
-                    val reading = runCatching { read() }.getOrDefault(HardwareReadings.empty)
+                    val local = runCatching { readLocal() }.getOrNull()
+                    val noBattery = HardwareReadings.empty.battery
+                    val battery = (runCatching(batterySensor::readPlatform).getOrNull() ?: noBattery)
+                        .fillMissing(local?.reading?.battery ?: noBattery)
+                    val batterySampledAt = SystemClock.elapsedRealtime()
+                    val fallback = if (local?.reading?.complete == true && !battery.needsFallback) null else readRoot()
                     handler.post {
                         sampling = false
                         if (closed || token != generation) return@post
-                        val cpu = reading.cpu
-                        if (cpu != previousCpu || cpu == null) {
-                            previousPercent = HardwareReadings.cpuPercent(previousCpu, cpu)
-                            previousCpu = cpu
-                        }
-                        guarded { view.show(HardwareLoadView.Sample(previousPercent, reading.gpuPercent,
-                            reading.cpuClock, reading.gpuClock)) }
+                        guarded { show(local, fallback, battery, batterySampledAt) }
                     }
                 }
             } catch (error: RuntimeException) {
@@ -231,18 +245,42 @@ internal object StatusBarHardwareHook {
             }
         }
 
-        private fun read(): HardwareReadings.Reading {
+        private fun show(local: Capture?, root: Capture?, battery: HardwareReadings.BatteryReading, batteryAt: Long) {
+            val now = SystemClock.elapsedRealtime()
+            val reading = local?.reading ?: HardwareReadings.empty
+            val combined = reading.fillMissing(root?.reading ?: HardwareReadings.empty)
+            val localAt = local?.time ?: -1L
+            val rootAt = root?.time ?: -1L
+            val cpuAt = if (reading.cpu != null) localAt else rootAt
+            val previousCpu = recentCpu.get(cpuAt)
+            recentCpuPercent.record(HardwareReadings.cpuPercent(previousCpu, combined.cpu), cpuAt)
+            if (combined.cpu != previousCpu) recentCpu.record(combined.cpu, cpuAt)
+
+            recentGpuPercent.record(combined.gpuPercent, if (reading.gpuPercent != null) localAt else rootAt)
+            recentCpuClock.record(combined.cpuClock, if (reading.cpuClock != null) localAt else rootAt)
+            recentGpuClock.record(combined.gpuClock, if (reading.gpuClock != null) localAt else rootAt)
+            val mergedBattery = battery.fillMissing(root?.reading?.battery ?: HardwareReadings.empty.battery)
+            recentBatteryPower.record(mergedBattery.power, if (mergedBattery.power == battery.power) batteryAt else rootAt)
+            recentBatteryPercent.record(mergedBattery.percent, if (battery.percent != null) batteryAt else rootAt)
+            val power = recentBatteryPower.get(now)?.calibrated(prefs.getBoolean(Prefs.KEY_BATTERY_POWER_DOUBLE, false))
+            view.show(HardwareLoadView.Sample(recentCpuPercent.get(now), recentGpuPercent.get(now),
+                recentCpuClock.get(now), recentGpuClock.get(now), power, recentBatteryPercent.get(now)))
+        }
+
+        private fun readLocal(): Capture? {
             val module = moduleContext ?: runCatching {
                 context.createPackageContext("com.dreamglass.cos17", 0)
-            }.getOrNull()?.also { moduleContext = it }
-            val local = module?.let(pipe::read)?.let(HardwareReadings::parse) ?: HardwareReadings.empty
-            if (local.complete) return local
-            val fallback = runCatching {
-                context.contentResolver.call(RuntimeStore.URI, RootHardwareSampler.CALL, null, null)
-                    ?.getString(RootHardwareSampler.DATA)
-            }.getOrNull() ?: return local
-            return local.fillMissing(HardwareReadings.parse(fallback))
+            }.getOrNull()?.also { moduleContext = it } ?: return null
+            val raw = pipe.read(module) ?: return null
+            return Capture(batterySensor.parse(raw), SystemClock.elapsedRealtime())
         }
+
+        private fun readRoot(): Capture? = runCatching {
+            val bundle = context.contentResolver.call(RuntimeStore.URI, RootHardwareSampler.CALL, null, null)
+                ?: return null
+            val raw = bundle.getString(RootHardwareSampler.DATA) ?: return null
+            Capture(batterySensor.parse(raw), bundle.getLong(RootHardwareSampler.SAMPLED_AT, -1L))
+        }.getOrNull()
 
         override fun onViewAttachedToWindow(v: View) = Unit
         override fun onViewDetachedFromWindow(v: View) {

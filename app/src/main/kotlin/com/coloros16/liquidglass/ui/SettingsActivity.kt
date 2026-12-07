@@ -371,6 +371,7 @@ class SettingsActivity : AppCompatActivity() {
             Prefs.KEY_SHADE_LOCK_WALLPAPER, Prefs.DEFAULT_SHADE_LOCK_WALLPAPER)
         bindGlassSwitch(view, R.id.switchStatusBarHardware,
             Prefs.KEY_STATUS_BAR_HARDWARE, Prefs.DEFAULT_STATUS_BAR_HARDWARE)
+        view.findViewById<View>(R.id.batteryPowerCalibration).setOnClickListener { BatteryPowerDialog.show(this) }
     }
 
     /** 液态玻璃材质：内部轻模糊 / 鲜艳度 / 高光衰减 / 折射环带高度 / 折射强度。 */

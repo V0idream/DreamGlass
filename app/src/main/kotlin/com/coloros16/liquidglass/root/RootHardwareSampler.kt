@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal object RootHardwareSampler {
     const val CALL = "status-bar-hardware"
     const val DATA = "hardware"
+    const val SAMPLED_AT = "sampledAt"
     private const val FRESH_MS = 2500L
     private data class Snapshot(val time: Long, val data: String)
     private val running = AtomicBoolean()
@@ -37,6 +38,9 @@ internal object RootHardwareSampler {
             } }.onFailure { running.set(false) }
         }
         val current = snapshot?.takeIf { now - it.time < FRESH_MS } ?: return null
-        return Bundle().apply { putString(DATA, current.data) }
+        return Bundle().apply {
+            putString(DATA, current.data)
+            putLong(SAMPLED_AT, current.time)
+        }
     }
 }

@@ -18,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import com.coloros16.liquidglass.BuildConfig
 import com.coloros16.liquidglass.App
+import com.coloros16.liquidglass.R
 import com.coloros16.liquidglass.config.MemberFeaturePolicy
 import com.coloros16.liquidglass.config.Prefs
 import com.coloros16.liquidglass.diagnostics.RuntimeDiagnostics
@@ -228,6 +229,9 @@ class DreamActivity : AppCompatActivity(), App.ServiceStateListener {
     }
 
     private fun settings() {
+        DreamUi.row(card(), getString(R.string.battery_power_calibration), getString(R.string.battery_power_calibration_summary)) {
+            BatteryPowerDialog.show(this)
+        }
         DreamUi.row(card(), "息屏与壁纸", "设置息屏过渡、预览壁纸和打开系统息屏设置") {
             startActivity(Intent(this, AodSettingsActivity::class.java))
         }

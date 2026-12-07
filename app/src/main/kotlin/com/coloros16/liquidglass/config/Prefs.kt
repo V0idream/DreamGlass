@@ -33,6 +33,7 @@ object Prefs {
     const val KEY_MASTER = "master_enabled"
     const val KEY_STATUS_BAR_HARDWARE = "status_bar_hardware"
     const val DEFAULT_STATUS_BAR_HARDWARE = true
+    const val KEY_BATTERY_POWER_DOUBLE = "battery_power_double"
 
     /** [2026-10-13] 玻璃渲染总开关：false = 自研液态玻璃 shader 完全不套（回退系统模糊），
      *  其余功能（倾斜/飞入/热重载等）不受影响。默认开（保持现行为）。500ms TTL 直读生效。 */

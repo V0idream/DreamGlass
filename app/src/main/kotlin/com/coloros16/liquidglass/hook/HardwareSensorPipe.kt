@@ -9,6 +9,7 @@ internal class HardwareSensorPipe(private val root: Boolean) {
     private var child: Process? = null
     private var script: String? = null
     private var retryAt = 0L
+    private var retryDelay = 750L
 
     fun read(moduleContext: Context): String? {
         if (SystemClock.elapsedRealtime() < retryAt) return null
@@ -16,10 +17,13 @@ internal class HardwareSensorPipe(private val root: Boolean) {
             val process = child?.takeIf { it.isAlive } ?: launch(moduleContext)
             process.outputStream.write("sample\n".toByteArray(Charsets.US_ASCII))
             process.outputStream.flush()
-            readReply(process) ?: error("Hardware sensor reply timed out")
+            val reply = readReply(process) ?: error("Hardware sensor reply timed out")
+            retryDelay = 750L
+            reply
         }.getOrElse {
-            close()
-            retryAt = SystemClock.elapsedRealtime() + 15_000L
+            stopChild()
+            retryAt = SystemClock.elapsedRealtime() + retryDelay
+            retryDelay = (retryDelay * 2).coerceAtMost(4_000L)
             null
         }
     }
@@ -65,11 +69,16 @@ internal class HardwareSensorPipe(private val root: Boolean) {
     }
 
     fun close() {
+        stopChild()
+        retryAt = 0L
+        retryDelay = 750L
+    }
+
+    private fun stopChild() {
         child?.let {
             runCatching { it.outputStream.close() }
             if (it.isAlive) it.destroy()
         }
         child = null
-        retryAt = 0L
     }
 }
