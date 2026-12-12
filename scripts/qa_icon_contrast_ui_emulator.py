@@ -1,10 +1,11 @@
 """DreamGlass 1.0.5 icon contrast switch UI checks on the isolated emulator-5580 only; no framework/phone claims."""
+from shutil import which
 from pathlib import Path
 import argparse, json, re, subprocess, time, xml.etree.ElementTree as E
 
 p=argparse.ArgumentParser();p.add_argument('--apk',type=Path,required=True)
 p.add_argument('--output',type=Path,required=True);args=p.parse_args()
-adb=Path('C:/Users/wjy25/AppData/Local/Android/Sdk/platform-tools/adb.exe')
+adb=Path(which('adb') or str(Path.home() / 'AppData/Local/Android/Sdk/platform-tools/adb.exe'))
 out=args.output;out.mkdir(parents=True,exist_ok=True)
 def call(*parts):
  r=subprocess.run([str(adb),'-s','emulator-5580',*parts],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=40)

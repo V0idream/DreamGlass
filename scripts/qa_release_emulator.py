@@ -1,9 +1,10 @@
 """UI acceptance on the isolated emulator only. Never select an attached physical device."""
+from shutil import which
 from pathlib import Path
 import argparse, subprocess, time, xml.etree.ElementTree as E, re, json
 
 p=argparse.ArgumentParser();p.add_argument('--apk',type=Path,required=True);p.add_argument('--install',action='store_true');p.add_argument('--output',type=Path,default=Path('build/release-ui-qa'));args=p.parse_args()
-adb=Path('C:/Users/wjy25/AppData/Local/Android/Sdk/platform-tools/adb.exe')
+adb=Path(which('adb') or str(Path.home() / 'AppData/Local/Android/Sdk/platform-tools/adb.exe'))
 serial='emulator-5580';assert serial=='emulator-5580'
 out=args.output;out.mkdir(parents=True,exist_ok=True)
 events=[]

@@ -63,7 +63,7 @@ Daemon will be stopped at the end of the build
 > Task :app:lintAnalyzeDebug
 
 > Task :app:lintReportDebug
-Wrote HTML report to file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/build/reports/lint-results-debug.html
+Wrote HTML report to file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/build/reports/lint-results-debug.html
 
 > Task :app:lintDebug
 

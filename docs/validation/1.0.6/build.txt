@@ -115,7 +115,7 @@ Daemon will be stopped at the end of the build
 > Task :app:lintAnalyzeReleaseUnitTest
 
 > Task :app:lintReportRelease
-Wrote HTML report to file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/build/reports/lint-results-release.html
+Wrote HTML report to file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/build/reports/lint-results-release.html
 
 > Task :app:lintRelease
 

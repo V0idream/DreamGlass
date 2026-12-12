@@ -12,7 +12,7 @@
         errorLine1="                prefs.edit().putString(RuntimeDiagnostics.PREFIX + arg, report.toString()).commit()"
         errorLine2="                                                                                           ~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\LogProvider.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\LogProvider.kt"
             line="113"
             column="92"/>
     </issue>
@@ -28,7 +28,7 @@
         errorLine1="                    com.coloros16.liquidglass.glass.GlassRegistry.encodeClasses(classes)).commit()"
         errorLine2="                                                                                          ~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\LogProvider.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\LogProvider.kt"
             line="122"
             column="91"/>
     </issue>
@@ -44,7 +44,7 @@
         errorLine1="                    .putString(Prefs.KEY_LG_CHUNK_PREFIX + arg, extras?.getString(&quot;tail&quot;).orEmpty().takeLast(4000)).commit()"
         errorLine2="                                                                                                                    ~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\LogProvider.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\LogProvider.kt"
             line="133"
             column="117"/>
     </issue>
@@ -62,7 +62,7 @@
         errorLine1="            val pathList = bdl.getDeclaredField(&quot;pathList&quot;).apply { isAccessible = true }.get(classLoader)"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="829"
             column="28"/>
     </issue>
@@ -80,7 +80,7 @@
         errorLine1="                View::class.java.getDeclaredField(&quot;mRenderNode&quot;).apply { isAccessible = true }"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LockScreenClockHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LockScreenClockHook.kt"
             line="706"
             column="17"/>
     </issue>
@@ -96,7 +96,7 @@
         errorLine1="            val id = res.getIdentifier(&quot;status_bar_height&quot;, &quot;dimen&quot;, &quot;android&quot;)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="8542"
             column="22"/>
     </issue>
@@ -114,7 +114,7 @@
         errorLine1="            val ext = Class.forName(CLASS_NBV_EXT, false, classLoader)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="2623"
             column="23"/>
     </issue>
@@ -132,7 +132,7 @@
         errorLine1="            val nbvCls = Class.forName(CLASS_NOTIFICATION_BACKGROUND_VIEW, false, classLoader)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="2805"
             column="26"/>
     </issue>
@@ -150,7 +150,7 @@
         errorLine1="            mNotifBackgroundViewClass = Class.forName(CLASS_NOTIFICATION_BACKGROUND_VIEW, false, classLoader)"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="2867"
             column="41"/>
     </issue>
@@ -168,7 +168,7 @@
         errorLine1="            val scrimCls = Class.forName(CLASS_SCRIM_VIEW, false, classLoader)"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="2875"
             column="28"/>
     </issue>
@@ -186,7 +186,7 @@
         errorLine1="                Class.forName(CLASS_SCRIM_VIEW_EX, false, classLoader)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="2887"
             column="17"/>
     </issue>
@@ -204,7 +204,7 @@
         errorLine1="            Class.forName(CLASS_SHADE_ROOT_VIEW, false, classLoader)"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5173"
             column="13"/>
     </issue>
@@ -222,7 +222,7 @@
         errorLine1="            Class.forName(CLASS_PAGED_TILE_LAYOUT_LISTENER, false, classLoader).also {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5238"
             column="13"/>
     </issue>
@@ -240,7 +240,7 @@
         errorLine1="                Class.forName(CLASS_PAGED_TILE_LAYOUT_LISTENER_DEPRECATED, false, classLoader).also {"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5244"
             column="17"/>
     </issue>
@@ -258,7 +258,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_QUICK_SETTINGS_CONTROLLER, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5282"
             column="25"/>
     </issue>
@@ -276,7 +276,7 @@
         errorLine1="            mExpandableRowClass = Class.forName("
         errorLine2="                                  ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5521"
             column="35"/>
     </issue>
@@ -294,7 +294,7 @@
         errorLine1="                val expandableViewCls = Class.forName(CLASS_EXPANDABLE_VIEW, false, classLoader)"
         errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5544"
             column="41"/>
     </issue>
@@ -312,7 +312,7 @@
         errorLine1="                val scaleStateCls = Class.forName("
         errorLine2="                                    ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5549"
             column="37"/>
     </issue>
@@ -330,7 +330,7 @@
         errorLine1="                val rowAnimCls = Class.forName("
         errorLine2="                                 ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5555"
             column="34"/>
     </issue>
@@ -348,7 +348,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_NOTIFICATION_STACK_SCROLL_LAYOUT, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5762"
             column="25"/>
     </issue>
@@ -366,7 +366,7 @@
         errorLine1="            val expandableView = Class.forName(CLASS_EXPANDABLE_VIEW, false, classLoader)"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5763"
             column="34"/>
     </issue>
@@ -384,7 +384,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_SCRIM_VIEW, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="13608"
             column="25"/>
     </issue>
@@ -402,7 +402,7 @@
         errorLine1="        Class.forName(&quot;com.android.quickstep.util.animation.ZuyqaWindowTilt&quot;, false, cl).getMethod(&quot;isEnabled&quot;)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\Cos17Contract.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\Cos17Contract.kt"
             line="27"
             column="9"/>
     </issue>
@@ -420,7 +420,7 @@
         errorLine1="        Class.forName(&quot;com.android.common.util.ZuyqaAnimationTuning&quot;, false, cl).getMethod("
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\Cos17Contract.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\Cos17Contract.kt"
             line="28"
             column="9"/>
     </issue>
@@ -438,7 +438,7 @@
         errorLine1="            val at = Class.forName(&quot;android.app.ActivityThread&quot;)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\DisplayRootChannel.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\DisplayRootChannel.kt"
             line="91"
             column="22"/>
     </issue>
@@ -456,7 +456,7 @@
         errorLine1="            val ctx = Class.forName(&quot;android.app.ActivityThread&quot;)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\FileLog.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\FileLog.kt"
             line="144"
             column="23"/>
     </issue>
@@ -474,7 +474,7 @@
         errorLine1="            val at = Class.forName(&quot;android.app.ActivityThread&quot;)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\FileLog.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\FileLog.kt"
             line="150"
             column="22"/>
     </issue>
@@ -492,7 +492,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_SPRING_ANIM, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
             line="119"
             column="25"/>
     </issue>
@@ -510,7 +510,7 @@
         errorLine1="            val absAnim = Class.forName(CLASS_ABS_ANIMATION, false, classLoader)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
             line="140"
             column="27"/>
     </issue>
@@ -528,7 +528,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_SPRING_ANIM, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
             line="152"
             column="25"/>
     </issue>
@@ -546,7 +546,7 @@
         errorLine1="            val animTypeCls = Class.forName(CLASS_ANIM_TYPE, false, classLoader)"
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
             line="153"
             column="31"/>
     </issue>
@@ -564,7 +564,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_SPRING_ANIM, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
             line="184"
             column="25"/>
     </issue>
@@ -582,7 +582,7 @@
         errorLine1="            val animTypeCls = Class.forName(CLASS_ANIM_TYPE, false, classLoader)"
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherAnimHook.kt"
             line="217"
             column="31"/>
     </issue>
@@ -600,7 +600,7 @@
         errorLine1="            val opb = Class.forName(CLASS_OPLUS_PREVIEW_BACKGROUND, false, classLoader)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="544"
             column="23"/>
     </issue>
@@ -618,7 +618,7 @@
         errorLine1="            val layer = Class.forName(CLASS_LAYER_BLUR_DRAWABLE, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="548"
             column="25"/>
     </issue>
@@ -636,7 +636,7 @@
         errorLine1="            val friv = Class.forName(CLASS_FOLDER_ROUND_IMAGE_VIEW, false, classLoader)"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="557"
             column="24"/>
     </issue>
@@ -654,7 +654,7 @@
         errorLine1="            val hotseat = Class.forName(CLASS_OPLUS_HOTSEAT, false, classLoader)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="566"
             column="27"/>
     </issue>
@@ -672,7 +672,7 @@
         errorLine1="            val hotseat = Class.forName(CLASS_OPLUS_HOTSEAT, false, classLoader)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="573"
             column="27"/>
     </issue>
@@ -690,7 +690,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_OPLUS_PREVIEW_BACKGROUND, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="1227"
             column="25"/>
     </issue>
@@ -708,7 +708,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_FOLDER_ROUND_IMAGE_VIEW, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="1282"
             column="25"/>
     </issue>
@@ -726,7 +726,7 @@
         errorLine1="            val cls = Class.forName(CLASS_SCREEN_UTILS, false, classLoader)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="1324"
             column="23"/>
     </issue>
@@ -744,7 +744,7 @@
         errorLine1="            val hotseat = Class.forName(CLASS_OPLUS_HOTSEAT, false, classLoader)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="1343"
             column="27"/>
     </issue>
@@ -762,7 +762,7 @@
         errorLine1="            val hotseat = Class.forName(CLASS_OPLUS_HOTSEAT, false, classLoader)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="1363"
             column="27"/>
     </issue>
@@ -780,7 +780,7 @@
         errorLine1="            val cls = Class.forName(CLASS_ZUYQA_WINDOW_TILT, false, classLoader)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="247"
             column="23"/>
     </issue>
@@ -798,7 +798,7 @@
         errorLine1="            val cls = Class.forName(CLASS_ZUYQA_TUNING, false, classLoader)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="267"
             column="23"/>
     </issue>
@@ -816,7 +816,7 @@
         errorLine1="            val props = Class.forName(CLASS_SURFACE_PROPERTIES, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="311"
             column="25"/>
     </issue>
@@ -834,7 +834,7 @@
         errorLine1="            val params = Class.forName(CLASS_TRANSFORM_PARAMS, false, classLoader)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="318"
             column="26"/>
     </issue>
@@ -852,7 +852,7 @@
         errorLine1="            val helper = Class.forName(CLASS_RECT_TRANSFORM_HELPER, false, classLoader)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="326"
             column="26"/>
     </issue>
@@ -870,7 +870,7 @@
         errorLine1="            val updater = Class.forName(CLASS_ICON_LAYER_UPDATER, false, classLoader)"
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="334"
             column="27"/>
     </issue>
@@ -888,7 +888,7 @@
         errorLine1="            val tx = Class.forName(&quot;com.android.quickstep.util.SurfaceTransaction&quot;, false, classLoader)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="341"
             column="22"/>
     </issue>
@@ -906,7 +906,7 @@
         errorLine1="            val thumb = Class.forName(CLASS_THUMB_UTILS, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="347"
             column="25"/>
     </issue>
@@ -924,7 +924,7 @@
         errorLine1="            val target = Class.forName(CLASS_TARGET_COMPAT, false, classLoader)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="353"
             column="26"/>
     </issue>
@@ -942,7 +942,7 @@
         errorLine1="            val props = Class.forName(CLASS_SURFACE_PROPERTIES, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="361"
             column="25"/>
     </issue>
@@ -960,7 +960,7 @@
         errorLine1="            val st = Class.forName(CLASS_SURFACE_TRANSACTION, false, classLoader)"
         errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="367"
             column="22"/>
     </issue>
@@ -978,7 +978,7 @@
         errorLine1="            val spring = Class.forName(CLASS_SPRING_ANIM, false, classLoader)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="374"
             column="26"/>
     </issue>
@@ -996,7 +996,7 @@
         errorLine1="            nullableAnimatorListenerCls = Class.forName(CLASS_NULLABLE_ANIMATOR_LISTENER, false, classLoader)"
         errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="375"
             column="43"/>
     </issue>
@@ -1014,7 +1014,7 @@
         errorLine1="            Class.forName(CLASS_RECT_TRANSFORM_HELPER, false, classLoader)"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="521"
             column="13"/>
     </issue>
@@ -1032,7 +1032,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_ICON_LAYER_UPDATER, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="574"
             column="25"/>
     </issue>
@@ -1050,7 +1050,7 @@
         errorLine1="            val clazz = Class.forName(CLASS_APP_LAUNCH_ANIM_LIGHT, false, classLoader)"
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="624"
             column="25"/>
     </issue>
@@ -1068,7 +1068,7 @@
         errorLine1="            val paramsCls = Class.forName(CLASS_TRANSFORM_PARAMS, false, classLoader)"
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="753"
             column="29"/>
     </issue>
@@ -1086,7 +1086,7 @@
         errorLine1="            val recCls = Class.forName(CLASS_ANIMATION_RECORD, false, classLoader)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherTiltHook.kt"
             line="778"
             column="26"/>
     </issue>
@@ -1104,7 +1104,7 @@
         errorLine1="                        val f = java.io.File(&quot;/data/user/0/com.oplus.blur/files/lg_capture_dump.png&quot;)"
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurCaptureHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurCaptureHook.kt"
             line="860"
             column="47"/>
     </issue>
@@ -1120,7 +1120,7 @@
         errorLine1="    private lateinit var master: Switch"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
             line="38"
             column="5"/>
     </issue>
@@ -1136,7 +1136,7 @@
         errorLine1="        val icon = Switch(this).apply {"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
             line="202"
             column="9"/>
     </issue>
@@ -1152,7 +1152,7 @@
         errorLine1="        val switch = view.findViewById&lt;Switch>(R.id.switchMaster)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="457"
             column="9"/>
     </issue>
@@ -1168,7 +1168,7 @@
         errorLine1="        val switchGlass = view.findViewById&lt;Switch>(R.id.switchGlass)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="464"
             column="9"/>
     </issue>
@@ -1184,7 +1184,7 @@
         errorLine1="        val switchUnifiedCorner = view.findViewById&lt;Switch>(R.id.switchUnifiedCorner)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="487"
             column="9"/>
     </issue>
@@ -1200,7 +1200,7 @@
         errorLine1="        val switchRetry = view.findViewById&lt;Switch>(R.id.switchCaptureRetryEnabled)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1069"
             column="9"/>
     </issue>
@@ -1216,7 +1216,7 @@
         errorLine1="        val switchRegion = view.findViewById&lt;Switch>(R.id.switchRegionCaptureExperimental)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1080"
             column="9"/>
     </issue>
@@ -1232,7 +1232,7 @@
         errorLine1="        val switchKeepBlur = view.findViewById&lt;Switch>(R.id.switchKeepSystemCcBlur)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1105"
             column="9"/>
     </issue>
@@ -1248,7 +1248,7 @@
         errorLine1="        val switchRemoveMixColor = view.findViewById&lt;Switch>(R.id.switchRemovePanelMixColor)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1116"
             column="9"/>
     </issue>
@@ -1264,7 +1264,7 @@
         errorLine1="        val switchTextContrast = view.findViewById&lt;Switch>(R.id.switchTextContrast)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1130"
             column="9"/>
     </issue>
@@ -1280,7 +1280,7 @@
         errorLine1="        val switchHeadsUp = view.findViewById&lt;Switch>(R.id.switchHeadsUpTextFollow)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1141"
             column="9"/>
     </issue>
@@ -1296,7 +1296,7 @@
         errorLine1="        val switchMask = view.findViewById&lt;Switch>(R.id.switchMask)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1164"
             column="9"/>
     </issue>
@@ -1312,7 +1312,7 @@
         errorLine1="        val switchTextForceWhite = view.findViewById&lt;Switch>(R.id.switchTextForceWhite)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1172"
             column="9"/>
     </issue>
@@ -1328,7 +1328,7 @@
         errorLine1="        val switchSeedling = view.findViewById&lt;Switch>(R.id.switchSeedlingCardGlass)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1195"
             column="9"/>
     </issue>
@@ -1344,7 +1344,7 @@
         errorLine1="        val switchCapsule = view.findViewById&lt;Switch>(R.id.switchSeedlingCapsuleGlass)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1206"
             column="9"/>
     </issue>
@@ -1360,7 +1360,7 @@
         errorLine1="        val switchForceT = view.findViewById&lt;Switch>(R.id.switchSeedlingForceTransparentBg)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1233"
             column="9"/>
     </issue>
@@ -1376,7 +1376,7 @@
         errorLine1="        val switchDock = view.findViewById&lt;Switch>(R.id.switchDockGlass)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1249"
             column="9"/>
     </issue>
@@ -1392,7 +1392,7 @@
         errorLine1="        val switch = view.findViewById&lt;Switch>(switchId)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1274"
             column="9"/>
     </issue>
@@ -1408,7 +1408,7 @@
         errorLine1="        val switch = view.findViewById&lt;Switch>(R.id.switchAnimTilt)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1413"
             column="9"/>
     </issue>
@@ -1424,7 +1424,7 @@
         errorLine1="        val notifSwitch = view.findViewById&lt;Switch>(R.id.switchNotifTilt)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1436"
             column="9"/>
     </issue>
@@ -1440,7 +1440,7 @@
         errorLine1="        val switchLogs = view.findViewById&lt;Switch>(R.id.switchEnableLogs)"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1463"
             column="9"/>
     </issue>
@@ -1456,7 +1456,7 @@
         errorLine1="    private fun refreshMasterSwitch(switch: Switch, listener: CompoundButton.OnCheckedChangeListener) {"
         errorLine2="                                    ~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1746"
             column="37"/>
     </issue>
@@ -1472,7 +1472,7 @@
         errorLine1="        switch: Switch,"
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1782"
             column="9"/>
     </issue>
@@ -1488,7 +1488,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_anim_params.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_anim_params.xml"
             line="15"
             column="9"/>
     </issue>
@@ -1504,7 +1504,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
             line="23"
             column="9"/>
     </issue>
@@ -1520,7 +1520,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
             line="75"
             column="9"/>
     </issue>
@@ -1536,7 +1536,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
             line="127"
             column="9"/>
     </issue>
@@ -1552,7 +1552,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_background.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_background.xml"
             line="136"
             column="9"/>
     </issue>
@@ -1568,7 +1568,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_background.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_background.xml"
             line="152"
             column="9"/>
     </issue>
@@ -1584,7 +1584,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_background.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_background.xml"
             line="238"
             column="9"/>
     </issue>
@@ -1600,7 +1600,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_background.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_background.xml"
             line="254"
             column="9"/>
     </issue>
@@ -1616,7 +1616,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_desktop.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_desktop.xml"
             line="14"
             column="9"/>
     </issue>
@@ -1632,7 +1632,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_log.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_log.xml"
             line="13"
             column="9"/>
     </issue>
@@ -1648,7 +1648,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_mask.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_mask.xml"
             line="13"
             column="9"/>
     </issue>
@@ -1664,7 +1664,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_mask.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_mask.xml"
             line="28"
             column="9"/>
     </issue>
@@ -1680,7 +1680,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_master.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_master.xml"
             line="13"
             column="9"/>
     </issue>
@@ -1696,7 +1696,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_master.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_master.xml"
             line="27"
             column="9"/>
     </issue>
@@ -1712,7 +1712,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_material.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_material.xml"
             line="83"
             column="9"/>
     </issue>
@@ -1728,7 +1728,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_seedling.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_seedling.xml"
             line="13"
             column="9"/>
     </issue>
@@ -1744,7 +1744,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_seedling.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_seedling.xml"
             line="28"
             column="9"/>
     </issue>
@@ -1760,7 +1760,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_seedling.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_seedling.xml"
             line="104"
             column="9"/>
     </issue>
@@ -1776,7 +1776,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_text.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_text.xml"
             line="13"
             column="9"/>
     </issue>
@@ -1792,7 +1792,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_text.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_text.xml"
             line="28"
             column="9"/>
     </issue>
@@ -1808,7 +1808,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_tilt.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_tilt.xml"
             line="14"
             column="9"/>
     </issue>
@@ -1824,7 +1824,7 @@
         errorLine1="        &lt;Switch"
         errorLine2="        ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_tilt.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_tilt.xml"
             line="100"
             column="9"/>
     </issue>
@@ -1840,7 +1840,7 @@
         errorLine1="distributionUrl=https\://services.gradle.org/distributions/gradle-8.14.2-bin.zip"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\gradle\wrapper\gradle-wrapper.properties"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\gradle\wrapper\gradle-wrapper.properties"
             line="4"
             column="17"/>
     </issue>
@@ -1856,7 +1856,7 @@
         errorLine1="agp = &quot;8.13.2&quot;"
         errorLine2="      ~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\gradle\libs.versions.toml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\gradle\libs.versions.toml"
             line="7"
             column="7"/>
     </issue>
@@ -1872,7 +1872,7 @@
         errorLine1="appcompat = &quot;1.7.1&quot;"
         errorLine2="            ~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\gradle\libs.versions.toml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\gradle\libs.versions.toml"
             line="17"
             column="13"/>
     </issue>
@@ -1888,7 +1888,7 @@
         errorLine1="kotlin = &quot;2.2.10&quot;"
         errorLine2="         ~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\gradle\libs.versions.toml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\gradle\libs.versions.toml"
             line="9"
             column="10"/>
     </issue>
@@ -1904,7 +1904,7 @@
         errorLine1="                val resId = bgView.resources.getIdentifier("
         errorLine2="                                             ~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="6987"
             column="46"/>
     </issue>
@@ -1920,7 +1920,7 @@
         errorLine1="            val id = res.getIdentifier(&quot;status_bar_height&quot;, &quot;dimen&quot;, &quot;android&quot;)"
         errorLine2="                         ~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="8542"
             column="26"/>
     </issue>
@@ -1936,7 +1936,7 @@
         errorLine1="            val id = hostView.resources.getIdentifier("
         errorLine2="                                        ~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="9770"
             column="41"/>
     </issue>
@@ -1952,7 +1952,7 @@
         errorLine1="            val id = res.getIdentifier(&quot;dp_20&quot;, &quot;dimen&quot;, host.context.packageName)"
         errorLine2="                         ~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="1417"
             column="26"/>
     </issue>
@@ -1970,7 +1970,7 @@
         errorLine1="        &lt;provider"
         errorLine2="         ~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\AndroidManifest.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\AndroidManifest.xml"
             line="58"
             column="10"/>
     </issue>
@@ -1986,7 +1986,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.TIRAMISU) return // RuntimeShader 需 API 33"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="1255"
             column="13"/>
     </issue>
@@ -2002,7 +2002,7 @@
         errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="1401"
             column="17"/>
     </issue>
@@ -2018,7 +2018,7 @@
         errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="1511"
             column="17"/>
     </issue>
@@ -2034,7 +2034,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.Q) {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="2295"
             column="13"/>
     </issue>
@@ -2050,7 +2050,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT &lt; 28) return null"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="5857"
             column="13"/>
     </issue>
@@ -2066,7 +2066,7 @@
         errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\HostVersion.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\HostVersion.kt"
             line="18"
             column="17"/>
     </issue>
@@ -2082,7 +2082,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.Q) {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="505"
             column="13"/>
     </issue>
@@ -2098,7 +2098,7 @@
         errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="2975"
             column="17"/>
     </issue>
@@ -2114,7 +2114,7 @@
         errorLine1="        if (shaderBroken || Build.VERSION.SDK_INT &lt; 33) return null"
         errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="2303"
             column="29"/>
     </issue>
@@ -2130,7 +2130,7 @@
         errorLine1="            if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.Q) {"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\liquidglass\ShaderInstancePool.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\liquidglass\ShaderInstancePool.kt"
             line="56"
             column="17"/>
     </issue>
@@ -2146,7 +2146,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.Q) {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\liquidglass\ShaderPreheat.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\liquidglass\ShaderPreheat.kt"
             line="70"
             column="13"/>
     </issue>
@@ -2162,7 +2162,7 @@
         errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.Q) {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\entry\XposedEntry.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\entry\XposedEntry.kt"
             line="158"
             column="13"/>
     </issue>
@@ -2176,7 +2176,7 @@
         summary="Obsolete SDK_INT Version Check"
         explanation="This check flags version checks that are not necessary, because the `minSdkVersion` (or surrounding known API level) is already at least as high as the version checked for.&#xA;&#xA;Similarly, it also looks for resources in `-vNN` folders, such as `values-v14` where the version qualifier is less than or equal to the `minSdkVersion`, where the contents should be merged into the best folder.">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\mipmap-anydpi-v26"/>
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\mipmap-anydpi-v26"/>
     </issue>
 
     <issue
@@ -2190,7 +2190,7 @@
         errorLine1="    /** [doc/spec/105 P0-3] SystemUI 进程 context。"
         errorLine2="    ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="1149"
             column="5"/>
     </issue>
@@ -2206,7 +2206,7 @@
         errorLine1="    /** [doc/spec/105 P0-3] 宿主 View 的 context（registerHostView 登记时捕获）——SystemUI 窗口自带，"
         errorLine2="    ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="1163"
             column="5"/>
     </issue>
@@ -2222,7 +2222,7 @@
         errorLine1="    /** [spec/45] shade 窗口根 View 强引用缓存（registerHostView 登记 shade 根宿主时记录）。"
         errorLine2="    ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="11958"
             column="5"/>
     </issue>
@@ -2238,7 +2238,7 @@
         errorLine1="    @Volatile"
         errorLine2="    ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\FileLog.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\FileLog.kt"
             line="68"
             column="5"/>
     </issue>
@@ -2254,7 +2254,7 @@
         errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2="^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\drawable\ic_launcher_background.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\drawable\ic_launcher_background.xml"
             line="2"
             column="1"/>
     </issue>
@@ -2270,7 +2270,7 @@
         errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2="^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\drawable\ic_launcher_foreground.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\drawable\ic_launcher_foreground.xml"
             line="2"
             column="1"/>
     </issue>
@@ -2286,7 +2286,7 @@
         errorLine1="    &lt;string name=&quot;settings_notif_fly_scale_desc&quot;>横幅弹出和收回时的缩放幅度。0 表示只倾斜不缩放。&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\values\strings.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\values\strings.xml"
             line="285"
             column="13"/>
     </issue>
@@ -2302,7 +2302,7 @@
         errorLine1="        &lt;TextView"
         errorLine2="         ~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_material.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_material.xml"
             line="632"
             column="10"/>
     </issue>
@@ -2318,7 +2318,7 @@
         errorLine1="&lt;adaptive-icon xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;>"
         errorLine2="^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\mipmap-anydpi-v26\ic_launcher.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\mipmap-anydpi-v26\ic_launcher.xml"
             line="2"
             column="1"/>
     </issue>
@@ -2334,7 +2334,7 @@
         errorLine1="                        val c1 = copy.getPixel(x, y)"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurCaptureHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurCaptureHook.kt"
             line="367"
             column="34"/>
     </issue>
@@ -2350,7 +2350,7 @@
         errorLine1="                        val c2 = copy.getPixel(x + stepX, y)"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurCaptureHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurCaptureHook.kt"
             line="368"
             column="34"/>
     </issue>
@@ -2366,7 +2366,7 @@
         errorLine1="                    val srcBmp = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="1264"
             column="34"/>
     </issue>
@@ -2382,7 +2382,7 @@
         errorLine1="        canvas.save()"
         errorLine2="        ~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="6825"
             column="9"/>
     </issue>
@@ -2398,7 +2398,7 @@
         errorLine1="            host.isAttachedToWindow &amp;&amp; host.visibility == View.VISIBLE &amp;&amp; host.width > 0 &amp;&amp; host.height > 0"
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="7011"
             column="40"/>
     </issue>
@@ -2414,7 +2414,7 @@
         errorLine1="                val next = Bitmap.createScaledBitmap(cur, nw, nh, true)"
         errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="11758"
             column="28"/>
     </issue>
@@ -2430,7 +2430,7 @@
         errorLine1="                    h = h * 31 + bmp.getPixel(x, y)"
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\BlurDrawHook.kt"
             line="12465"
             column="34"/>
     </issue>
@@ -2446,7 +2446,7 @@
         errorLine1="                    Prefs.read(this@DreamActivity).edit().putBoolean(Prefs.KEY_MASTER, enabled).apply()"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
             line="133"
             column="21"/>
     </issue>
@@ -2462,7 +2462,7 @@
         errorLine1="            RuntimeStore.local(appContext).edit().putString(&quot;root_last_status&quot;, &quot;上次操作：$report&quot;).apply()"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
             line="254"
             column="13"/>
     </issue>
@@ -2478,7 +2478,7 @@
         errorLine1="            if (block(p.edit()).commit()) notice(&quot;已保存到框架；已加载的玻璃参数将在缓存刷新后更新&quot;)"
         errorLine2="                      ~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
             line="303"
             column="23"/>
     </issue>
@@ -2494,7 +2494,7 @@
         errorLine1="    private val LOG_URI: Uri = Uri.parse(&quot;content://$AUTHORITY/log&quot;)"
         errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\FileLog.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\FileLog.kt"
             line="37"
             column="32"/>
     </issue>
@@ -2510,7 +2510,7 @@
         errorLine1="        if (sw.childCount == 0) {"
         errorLine2="            ~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="1388"
             column="13"/>
     </issue>
@@ -2526,7 +2526,7 @@
         errorLine1="                val scaled = Bitmap.createBitmap(tw, th, Bitmap.Config.ARGB_8888)"
         errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\hook\LauncherHook.kt"
             line="2606"
             column="30"/>
     </issue>
@@ -2542,7 +2542,7 @@
         errorLine1="                prefs.edit().putString(Prefs.KEY_LG_HB_PREFIX + arg, extras?.getString(&quot;heartbeat&quot;).orEmpty().take(512))"
         errorLine2="                ~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\LogProvider.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\log\LogProvider.kt"
             line="132"
             column="17"/>
     </issue>
@@ -2558,7 +2558,7 @@
         errorLine1="    val URI: Uri = Uri.parse(&quot;content://com.dreamglass.cos17.lgfile&quot;)"
         errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\diagnostics\RuntimeStore.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\diagnostics\RuntimeStore.kt"
             line="11"
             column="20"/>
     </issue>
@@ -2574,7 +2574,7 @@
         errorLine1="                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)))"
         errorLine2="                                                             ~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="237"
             column="62"/>
     </issue>
@@ -2590,7 +2590,7 @@
         errorLine1="                xmlPrefs.edit().putString(XML_KEY_IGNORED_UPDATE, latest.version).apply()"
         errorLine2="                ~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="244"
             column="17"/>
     </issue>
@@ -2606,7 +2606,7 @@
         errorLine1="        framework.edit().putString(Prefs.KEY_GLASS_PRESETS, GlassRegistry.encodePresets(list)).apply()"
         errorLine2="        ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="770"
             column="9"/>
     </issue>
@@ -2622,7 +2622,7 @@
         errorLine1="        xmlPrefs.edit().putString(Prefs.KEY_UI_GLASS_PRESET, Prefs.GLASS_PRESET_DEFAULT_ID).apply()"
         errorLine2="        ~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="780"
             column="9"/>
     </issue>
@@ -2638,7 +2638,7 @@
         errorLine1="        xmlPrefs.edit().putString(Prefs.KEY_UI_GLASS_PRESET, id).apply()"
         errorLine2="        ~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="785"
             column="9"/>
     </issue>
@@ -2654,7 +2654,7 @@
         errorLine1="        framework.edit().putInt(Prefs.KEY_GLASS_PRESET_SEQ, next).apply()"
         errorLine2="        ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="797"
             column="9"/>
     </issue>
@@ -2670,7 +2670,7 @@
         errorLine1="            val editor = prefs.edit()"
         errorLine2="                         ~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1683"
             column="26"/>
     </issue>
@@ -2686,7 +2686,7 @@
         errorLine1="                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(&quot;https://t.me/c16lg666&quot;)))"
         errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1706"
             column="58"/>
     </issue>
@@ -2702,7 +2702,7 @@
         errorLine1="                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(&quot;https://github.com/AYwlilwYA/ColorOS16-LiquidGlass&quot;)))"
         errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1718"
             column="58"/>
     </issue>
@@ -2718,7 +2718,7 @@
         errorLine1="            framework.edit().putBoolean(Prefs.KEY_MASTER, checked).apply()"
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1762"
             column="13"/>
     </issue>
@@ -2734,7 +2734,7 @@
         errorLine1="                    Prefs.remote(service).edit().putBoolean(Prefs.KEY_MASTER, checked).apply()"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1771"
             column="21"/>
     </issue>
@@ -2750,7 +2750,7 @@
         errorLine1="            framework.edit().putBoolean(key, value).apply()"
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1797"
             column="13"/>
     </issue>
@@ -2766,7 +2766,7 @@
         errorLine1="                    Prefs.remote(service).edit().putBoolean(key, value).apply()"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1806"
             column="21"/>
     </issue>
@@ -2782,7 +2782,7 @@
         errorLine1="            framework.edit().putString(key, value).apply()"
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1820"
             column="13"/>
     </issue>
@@ -2798,7 +2798,7 @@
         errorLine1="                    Prefs.remote(service).edit().putString(key, value).apply()"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1829"
             column="21"/>
     </issue>
@@ -2814,7 +2814,7 @@
         errorLine1="            framework.edit().putFloat(key, value).apply()"
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1887"
             column="13"/>
     </issue>
@@ -2830,7 +2830,7 @@
         errorLine1="                    Prefs.remote(service).edit().putFloat(key, value).apply()"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1896"
             column="21"/>
     </issue>
@@ -2846,7 +2846,7 @@
         errorLine1="            framework.edit().putInt(key, value).apply()"
         errorLine2="            ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="1998"
             column="13"/>
     </issue>
@@ -2862,7 +2862,7 @@
         errorLine1="                    Prefs.remote(service).edit().putInt(key, value).apply()"
         errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="2007"
             column="21"/>
     </issue>
@@ -2878,7 +2878,7 @@
         errorLine1="        val bmp = Bitmap.createBitmap(bw, h, Bitmap.Config.ARGB_8888)"
         errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="2317"
             column="19"/>
     </issue>
@@ -2894,7 +2894,7 @@
         errorLine1="        bgLow = Bitmap.createScaledBitmap("
         errorLine2="                ^">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\SettingsActivity.kt"
             line="2363"
             column="17"/>
     </issue>
@@ -2910,7 +2910,7 @@
         errorLine1="            val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\liquidglass\ShaderPreheat.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\liquidglass\ShaderPreheat.kt"
             line="108"
             column="23"/>
     </issue>
@@ -2926,7 +2926,7 @@
         errorLine1="    testImplementation(&quot;junit:junit:4.13.2&quot;)"
         errorLine2="                       ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\build.gradle.kts"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\build.gradle.kts"
             line="71"
             column="24"/>
     </issue>
@@ -2944,7 +2944,7 @@
         errorLine1="            text = &quot;启用 DreamGlass&quot;; textSize = 18f; setTextColor(ink); minHeight = dp(48)"
         errorLine2="                    ~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
             line="124"
             column="21"/>
     </issue>
@@ -2962,7 +2962,7 @@
         errorLine1="        state.text = &quot;等待手机 Root 授权或重启结果…&quot;"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\kotlin\com\coloros16\liquidglass\ui\DreamActivity.kt"
             line="249"
             column="23"/>
     </issue>
@@ -2978,7 +2978,7 @@
         errorLine1="                android:text=&quot;›&quot;"
         errorLine2="                ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\item_category.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\item_category.xml"
             line="37"
             column="17"/>
     </issue>
@@ -2994,7 +2994,7 @@
         errorLine1="                    android:text=&quot;›&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
             line="68"
             column="21"/>
     </issue>
@@ -3010,7 +3010,7 @@
         errorLine1="                    android:text=&quot;›&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
             line="120"
             column="21"/>
     </issue>
@@ -3026,7 +3026,7 @@
         errorLine1="                    android:text=&quot;›&quot;"
         errorLine2="                    ~~~~~~~~~~~~~~~~">
         <location
-            file="C:\Users\wjy25\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
+            file="C:\Users\build-user\Documents\Codex\2026-10-22\ui\outputs\DreamGlassforCOS17\app\src\main\res\layout\view_cat_anim.xml"
             line="172"
             column="21"/>
     </issue>

@@ -42,14 +42,14 @@ Daemon will be stopped at the end of the build
 > Task :app:processDebugResources
 
 > Task :app:compileDebugKotlin
-w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/entry/XposedEntry.kt:112:13 Condition is always 'false'.
-w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/ui/SettingsActivity.kt:1482:28 Condition is always 'false'.
-w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/ui/SettingsActivity.kt:1545:26 Condition is always 'true'.
-w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/entry/XposedEntry.kt:112:13 Condition is always 'false'.
-w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/hook/LauncherHook.kt:1530:29 Condition is always 'true'.
-w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/hook/LauncherHook.kt:1590:29 Condition is always 'true'.
-w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/ui/SettingsActivity.kt:1482:28 Condition is always 'false'.
-w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/ui/SettingsActivity.kt:1545:26 Condition is always 'true'.
+w: file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/entry/XposedEntry.kt:112:13 Condition is always 'false'.
+w: file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/ui/SettingsActivity.kt:1482:28 Condition is always 'false'.
+w: file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/ui/SettingsActivity.kt:1545:26 Condition is always 'true'.
+w: file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/entry/XposedEntry.kt:112:13 Condition is always 'false'.
+w: file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/hook/LauncherHook.kt:1530:29 Condition is always 'true'.
+w: file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/hook/LauncherHook.kt:1590:29 Condition is always 'true'.
+w: file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/ui/SettingsActivity.kt:1482:28 Condition is always 'false'.
+w: file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/src/main/kotlin/com/coloros16/liquidglass/ui/SettingsActivity.kt:1545:26 Condition is always 'true'.
 
 > Task :app:compileDebugJavaWithJavac NO-SOURCE
 > Task :app:processDebugJavaRes UP-TO-DATE
@@ -73,7 +73,7 @@ w: file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS
 > Task :app:lintAnalyzeDebug
 
 > Task :app:lintReportDebug
-Wrote HTML report to file:///C:/Users/wjy25/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/build/reports/lint-results-debug.html
+Wrote HTML report to file:///C:/Users/build-user/Documents/Codex/2026-10-22/ui/outputs/DreamGlassforCOS17/app/build/reports/lint-results-debug.html
 
 > Task :app:lintDebug
 

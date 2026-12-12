@@ -1,10 +1,11 @@
 """Actual Android icon renderer regression; emulator-5580 only, no Xposed hook execution claim."""
 import argparse,io,json,re,subprocess,time,xml.etree.ElementTree as E
+from shutil import which
 from pathlib import Path
 from PIL import Image
 p=argparse.ArgumentParser();p.add_argument('--apk',type=Path,required=True);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
 out=args.output;out.mkdir(parents=True,exist_ok=True)
-adb='C:/Users/wjy25/AppData/Local/Android/Sdk/platform-tools/adb.exe'
+adb=which('adb') or str(Path.home() / 'AppData/Local/Android/Sdk/platform-tools/adb.exe')
 def call(*parts):
  r=subprocess.run([adb,'-s','emulator-5580',*parts],capture_output=True,timeout=40)
  assert r.returncode==0,r.stderr.decode(errors='replace');return r.stdout
