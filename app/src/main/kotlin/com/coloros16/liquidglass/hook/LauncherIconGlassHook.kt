@@ -717,6 +717,7 @@ internal object LauncherIconGlassHook {
         // Authored library artwork is usable even if the native slot is vector-backed,
         // recycled, or still displaying a low-resolution placeholder.
         if(original==null && !IconGlassLibraryRuntime.contains(scope.component?.packageName))return false
+        GlassRefreshRate.request(view)
         if(original!=null && !liveMode && !mayProtect(view,rect))LauncherIconGlassAssets.prefabFor(scope.item ?: view.tag)?.let {prefab ->
             if(!scope.folderPreview)LauncherIconGlassAssets.apply(view,scope.drawable,scope.item ?: view.tag,original,prefab)
             if(LauncherIconGlassAssets.drawCached(scope.drawable,canvas,rect))return true

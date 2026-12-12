@@ -77,6 +77,7 @@ internal object KeyguardGlyphDraw {
         }
         val slot=owners[view] ?: Slot().also { owners[view]=it }
         slot.effect=effect
+        GlassRefreshRate.request(view)
         view.invalidate()
         return true
     }

@@ -68,6 +68,7 @@ object LiquidGlassShader {
         // ============================================================================
         uniform shader uSource;          // 未模糊原图（全分辨率；折射/色散/锐化采样用，Hook A 喂入）
         uniform shader uSourceLowRes;    // 未模糊原图 1/4 降采样（高斯模糊采样用；消除全分辨率欠采样网格伪影）
+        uniform float uLiveBackdropBlur;
         uniform float uSourcePreblurred; // 2026-10-25: high-resolution F16 Gaussian backdrop, no sparse resampling.
         uniform vec4  uSourceRect;       // uSource 原图 srcRect（xy=原点, zw=尺寸）
         uniform vec4  uSourceLowResRect; // uSourceLowRes 低分辨率 srcRect（xy=原点, zw=尺寸）
@@ -500,7 +501,26 @@ object LiquidGlassShader {
             return exp(-0.5 * (x / sigma) * (x / sigma));
         }
 
+        // Binomial filter on the current frame or its downsampled texture. Its effective
+        // sigma matches the shared material without waiting for an offscreen image.
+        float4 liveBackdropBlur(float2 coord, float spread) {
+            float stride = spread * 1.13137;
+            float4 sum = float4(0.0);
+            for (int y = -1; y <= 1; y++) {
+                float wy = 2.0 - abs(float(y));
+                for (int x = -1; x <= 1; x++) {
+                    float wx = 2.0 - abs(float(x));
+                    float2 p = coord + float2(float(x), float(y)) * stride;
+                    sum += float4(uSourceLowRes.eval(srcCoord(p, uSourceLowResRect))) * (wx * wy);
+                }
+            }
+            return sum * 0.0625;
+        }
+
         float4 gaussianBlur(float2 coord, float spread) {
+            if (uLiveBackdropBlur > 0.5) {
+                return liveBackdropBlur(coord, spread);
+            }
             if (uSourcePreblurred > 0.5) {
                 return float4(uSource.eval(srcCoord(coord, uSourceRect)));
             }
@@ -976,6 +996,7 @@ object LiquidGlassShader {
         val grayBaseLuma: Float = -1f,
         val debugGlassBounds: Boolean = com.coloros16.liquidglass.debug.GlassRenderBounds.enabled(),
         val buttonBlurOverride: Boolean = false,
+        val liveBackdropBlur: Boolean = false,
     )
 
     /**
@@ -1147,6 +1168,7 @@ object LiquidGlassShader {
         shader.setFloatUniform("uCornerWeight", params.cornerWeight)
         shader.setFloatUniform("uCornerConicBlend", cornerConicBlend)
         shader.setFloatUniform("uBlurRadius", params.blurRadius)
+        shader.setFloatUniform("uLiveBackdropBlur", if (params.liveBackdropBlur) 1f else 0f)
         shader.setFloatUniform("uSourcePreblurred", if (params.sourcePreblurred) 1f else 0f)
         shader.setFloatUniform("uRefractionHeight", params.refractionHeight)
         shader.setFloatUniform("uRefractionAmount", params.refractionAmount)

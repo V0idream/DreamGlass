@@ -47,6 +47,7 @@ import com.coloros16.liquidglass.hook.QsSurfacePolicy
 import com.coloros16.liquidglass.hook.ButtonBackdropBlur
 import com.coloros16.liquidglass.hook.ButtonBackdropWorker
 import com.coloros16.liquidglass.config.Prefs
+import com.coloros16.liquidglass.hook.GlassRefreshRate
 import com.coloros16.liquidglass.diagnostics.ComponentApkCatalog
 import com.coloros16.liquidglass.glass.IosGlassPreset
 import com.coloros16.liquidglass.hook.ParticleDissolveHook
@@ -1121,17 +1122,8 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        // 即时抓屏速率：30~120Hz（默认 60），即时模式沿用此上限；变化模式另有 30/12Hz 节流
-        bindIntSeekBarStep(
-            seek = view.findViewById(R.id.seekPanelCaptureHz), valueText = view.findViewById(R.id.panelCaptureHzValue),
-            key = Prefs.KEY_PANEL_CAPTURE_HZ, default = Prefs.DEFAULT_PANEL_CAPTURE_HZ,
-            max = Prefs.PANEL_CAPTURE_HZ_MAX - Prefs.PANEL_CAPTURE_HZ_MIN, step = 1, offset = Prefs.PANEL_CAPTURE_HZ_MIN,
-            format = { v -> getString(R.string.settings_panel_capture_hz_value, v) },
-        )
-
-        // Legacy 30..120Hz slider cannot exceed the central energy budget; hide misleading values.
-        view.findViewById<View>(R.id.seekPanelCaptureHz).visibility = View.GONE
-        view.findViewById<View>(R.id.panelCaptureHzValue).visibility = View.GONE
+        view.findViewById<TextView>(R.id.panelCaptureHzDesc).text =
+            getString(R.string.settings_panel_capture_hz_desc, GlassRefreshRate.TARGET_HZ)
 
         // 最大抓屏间隔（仅变化抓屏显示）：100~5000ms（默认 500）
         bindIntSeekBarStep(

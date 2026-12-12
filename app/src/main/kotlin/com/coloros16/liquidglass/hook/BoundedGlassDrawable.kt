@@ -93,6 +93,7 @@ internal open class BoundedGlassDrawable(
             } catch(error:Throwable) {runCatching {failure(error)};false}
             finally {canvas.restoreToCount(effectSave)}
             if(success) {
+                GlassRefreshRate.request(host)
                 // BackgroundBlurDrawable registers a separate compositor blur region.
                 // Omitting draw() alone does not retire the previous native region.
                 if(hideNativeBlurOnGlass) blurLayer?.let {native ->

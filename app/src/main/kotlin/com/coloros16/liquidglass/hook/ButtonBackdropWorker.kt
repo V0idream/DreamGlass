@@ -47,7 +47,7 @@ internal class ButtonBackdropWorker(private val invalidate:()->Unit,private val 
     private val executor=RuntimeWorkPolicy.executor("DreamGlass-backdrop")
     private val requested=LinkedHashMap<Style,Key>(4,.75f,true)
     private val pending=LinkedHashMap<Style,Request>()
-    private val ready=HashMap<Style,Bitmap>()
+    private val ready=HashMap<Style,Pair<Key,Bitmap>>()
     private var geometry:Geometry?=null
     private var running=false
     @Volatile private var epoch=0L
@@ -79,7 +79,7 @@ internal class ButtonBackdropWorker(private val invalidate:()->Unit,private val 
                     }
                 }
             }
-            return ready[style]
+            return ready[style]?.takeIf { it.first == key }?.second
         }
     }
 
@@ -120,7 +120,7 @@ internal class ButtonBackdropWorker(private val invalidate:()->Unit,private val 
                     val publish=synchronized(lock) {
                         val style=request.key.style
                         if(active() && request.epoch==epoch && geometry==style.geometry && requested.containsKey(style)) {
-                            ready[style]=bitmap;true
+                            ready[style]=request.key to bitmap;true
                         } else false
                     }
                     if(publish) RuntimeWorkPolicy.guarded(failed, invalidate)

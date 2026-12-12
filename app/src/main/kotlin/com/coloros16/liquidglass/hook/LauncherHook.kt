@@ -169,7 +169,6 @@ object LauncherHook {
     /** Bundle 缺 duration 时的兜底时长（OplusDepthController APP_OPEN_WALLPAPER_TIME = 650ms）。 */
     private const val WP_DEFAULT_DURATION_MS = 650L
     /** 无 spring 参数（或 damping≠临界阻尼）时退化为线性插值的固定时长。 */
-    private const val WP_TICK_INTERVAL_MS = 16L
     /** 缩放折算的等值阈值：小于它认为没变化，不触发 invalidate。 */
     private const val WP_SCALE_EPS = 1.0E-4f
 
@@ -579,7 +578,7 @@ object LauncherHook {
     /** 已应用过的缩放（防同值 invalidate；from==to 快捷路径在 hook 线程也会写 → volatile） */
     @Volatile
     private var zoomAppliedScale = 1f
-    /** 16ms 主线程驱动 tick（缩放动画只在动画期间自续，结束后自停；object 表达式以便 this = Runnable） */
+    /** 主线程按照玻璃刷新节奏推进（缩放动画只在动画期间自续，结束后自停；object 表达式以便 this = Runnable） */
     private val zoomTick: Runnable = object : Runnable {
         override fun run() {
             try {
@@ -602,7 +601,7 @@ object LauncherHook {
                         scale = zoomAnimTo
                         zoomAnimRunning = false
                     } else {
-                        mainHandler().postDelayed(this, WP_TICK_INTERVAL_MS)
+                        mainHandler().postDelayed(this, GlassRefreshRate.TICK_MS)
                     }
                     applyWallpaperZoom(scale)
                 }
@@ -2554,6 +2553,7 @@ object LauncherHook {
                 pressGlassPaint.shader = null
                 canvas.restore()
             }
+            GlassRefreshRate.request(btn)
             logRenderMode(id, "GLASS")
             true
         } catch (t: Throwable) {
@@ -2654,7 +2654,9 @@ object LauncherHook {
                 if (entry.region.isEmpty) return false
                 isolatedPaint.shader = current
             }
-            return refreshShaderUniforms(current, id, bounds)
+            return refreshShaderUniforms(current, id, bounds).also { applied ->
+                if (applied) GlassRefreshRate.request(screenRegionMap[id]?.host?.get())
+            }
         }
         val liquid = try {
             buildLiquidShader(drawable, bounds)
@@ -2680,6 +2682,7 @@ object LauncherHook {
             logRenderMode(id, "BLUR", "setShader failed")
             return false
         }
+        GlassRefreshRate.request(screenRegionMap[id]?.host?.get())
         logRenderMode(id, "GLASS")
         return true
     }

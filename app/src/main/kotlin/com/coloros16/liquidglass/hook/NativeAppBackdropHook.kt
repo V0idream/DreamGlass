@@ -134,6 +134,7 @@ internal object NativeAppBackdropHook {
         """)
         val values=FloatArray(9)
         val identity=Matrix()
+        private var applied: LiquidGlassShader.Params? = null
         var checkedAt=-1000L;var width=0;var height=0
         @Volatile var cached:LiquidGlassShader.Params?=null
         fun params(view:View,d:Drawable):LiquidGlassShader.Params? {
@@ -150,8 +151,13 @@ internal object NativeAppBackdropHook {
             mapping.setFloatUniform("uNativeMatrix",values)
             mapping.setFloatUniform("uNativeScale",scale.x,scale.y)
             mapping.setFloatUniform("uNativeTrans",values[2],values[5])
-            LiquidGlassShader.setUniforms(optics,params.copy(sourcePreblurred=true),mapping,mapping,
-                sourceRect=RectF(0f,0f,params.viewportWidth,params.viewportHeight))
+            if (params == applied) {
+                LiquidGlassShader.bindSourceShaders(optics, mapping, mapping)
+            } else {
+                LiquidGlassShader.setUniforms(optics, params.copy(sourcePreblurred = true), mapping, mapping,
+                    sourceRect = RectF(0f, 0f, params.viewportWidth, params.viewportHeight))
+                applied = params
+            }
             return optics
         }
     }

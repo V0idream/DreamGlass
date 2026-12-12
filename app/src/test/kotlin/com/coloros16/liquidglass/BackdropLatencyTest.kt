@@ -2,11 +2,20 @@ package com.coloros16.liquidglass
 
 import com.coloros16.liquidglass.hook.BackgroundCadence
 import com.coloros16.liquidglass.hook.BackdropWorkBudget
+import com.coloros16.liquidglass.hook.ButtonBackdropBlur
 import com.coloros16.liquidglass.hook.CaptureDemandPolicy
 import org.junit.Assert.*
 import org.junit.Test
 
 class BackdropLatencyTest {
+    @Test fun liveMaterialPreservesTheNativeBlurSigma() {
+        for (polished in listOf(false, true)) {
+            for (sigma in listOf(0f, 8f, 24f, 64f)) {
+                val radius = ButtonBackdropBlur.liveRadius(sigma, polished)
+                assertEquals(sigma, ButtonBackdropBlur.materialSigma(radius, polished), 0.0001f)
+            }
+        }
+    }
     @Test fun revealShortensAnAlreadyWaitingCaptureDeadline() {
         val cadence=BackgroundCadence()
         repeat(8) {cadence.observe(900L+it,false)}

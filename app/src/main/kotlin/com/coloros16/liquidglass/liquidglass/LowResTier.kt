@@ -4,12 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.RectF
 import com.coloros16.liquidglass.log.Lg
-import java.util.concurrent.ConcurrentHashMap
+import java.lang.ref.WeakReference
 
 /**
  * σ 分档降采样源四件套（SystemUI / Launcher 两 hook 各持独立进程实例，零状态串扰）：
  * [tierOf] σ→档位、[prebuild] 发布链逐级预构建、[tierShaderOf] 档位 shader、[divRectOf] 轻量折算。
- * 缓存按 source identityHashCode 分立多槽（区域/整屏两条发布链互不挤兑）。
+ * 同一帧的档位一起发布。按位图实例匹配，避免旧帧和新帧混用。
  */
 object LowResTier {
 
@@ -19,12 +19,12 @@ object LowResTier {
     @Volatile
     var logEnabled: Boolean = false
 
-    /** 档位缓存：source identityHashCode → 降采样位图（上限 4 槽，超限整表清，重发布再填）。 */
-    private val tier4Cache = ConcurrentHashMap<Int, Bitmap>()
-    private val tier8Cache = ConcurrentHashMap<Int, Bitmap>()
-    private val tier16Cache = ConcurrentHashMap<Int, Bitmap>()
-
     private const val MAX_SLOTS = 4
+    private class Chain(val source: WeakReference<Bitmap>, val quarter: Bitmap?,
+        val eighth: Bitmap?, val sixteenth: Bitmap?)
+
+    // Draws may still be consuming the previous frame while the capture thread publishes the next.
+    @Volatile private var chains = emptyList<Chain>()
 
     /** 档位降采样 shader + 折算后的低分辨率 srcRect。 */
     data class Result(
@@ -46,11 +46,11 @@ object LowResTier {
 
     /** 按档位取预构建缓存（源实例不匹配或未预构建 → null，调用方回退现状源）。 */
     fun tierBitmapOf(source: Bitmap, tier: Int): Bitmap? {
-        val id = System.identityHashCode(source)
+        val chain = chains.firstOrNull { it.source.get() === source } ?: return null
         return when (tier) {
-            4 -> tier4Cache[id]
-            8 -> tier8Cache[id]
-            16 -> tier16Cache[id]
+            4 -> chain.quarter
+            8 -> chain.eighth
+            16 -> chain.sixteenth
             else -> null
         }
     }
@@ -92,8 +92,7 @@ object LowResTier {
      */
     fun prebuild(source: Bitmap) {
         try {
-            val sid = System.identityHashCode(source)
-            if (tier4Cache.containsKey(sid) || tier8Cache.containsKey(sid) || tier16Cache.containsKey(sid)) return
+            if (chains.any { it.source.get() === source }) return
             var cur = source
             var step = 0
             var quarter: Bitmap? = null
@@ -109,16 +108,19 @@ object LowResTier {
                 if (step == 2) quarter = cur
                 if (step == 3) eight = cur
             }
-            put(tier4Cache, sid, quarter)
-            put(tier8Cache, sid, eight)
-            if (step >= 4) put(tier16Cache, sid, cur)
+            val sixteenth = cur.takeIf { step >= 4 }
+            val chain = Chain(WeakReference(source), quarter, eight, sixteenth)
+            synchronized(this) {
+                if (chains.any { it.source.get() === source }) return
+                chains = listOf(chain) + chains.take(MAX_SLOTS - 1)
+            }
             if (logEnabled) {
                 Lg.i(
                     TAG,
                     "render: lowRes chain prebuilt " +
                         "/4=${quarter?.width}x${quarter?.height} " +
                         "/8=${eight?.width}x${eight?.height} " +
-                        "/16=${tier16Cache[sid]?.let { "${it.width}x${it.height}" } ?: "skip"} " +
+                        "/16=${sixteenth?.let { "${it.width}x${it.height}" } ?: "skip"} " +
                         "(src ${source.width}x${source.height})"
                 )
             }
@@ -127,16 +129,9 @@ object LowResTier {
         }
     }
 
-    private fun put(cache: ConcurrentHashMap<Int, Bitmap>, sid: Int, bmp: Bitmap?) {
-        if (bmp == null) return
-        if (cache.size >= MAX_SLOTS && !cache.containsKey(sid)) cache.clear()
-        cache[sid] = bmp
-    }
-
     /** 全部档位缓存清空（省电切换等状态复位用）。 */
+    @Synchronized
     fun clear() {
-        tier4Cache.clear()
-        tier8Cache.clear()
-        tier16Cache.clear()
+        chains = emptyList()
     }
 }

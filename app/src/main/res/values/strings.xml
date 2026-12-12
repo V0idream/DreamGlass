@@ -71,9 +71,8 @@
     <string name="settings_capture_mode_immediate">即时抓屏</string>
     <string name="settings_capture_mode_on_change">变化抓屏</string>
     <string name="settings_capture_mode_static">静态</string>
-    <string name="settings_panel_capture_hz">可见场景采样预算</string>
-    <string name="settings_panel_capture_hz_value">%1$d Hz</string>
-    <string name="settings_panel_capture_hz_desc">仅即时模式持续更新；实际抓屏最多约15帧/秒。变化模式按事件合并，最多10帧/秒；GPU材质保留原始采样精度。</string>
+    <string name="settings_panel_capture_hz">可见玻璃的刷新目标</string>
+    <string name="settings_panel_capture_hz_desc">玻璃动画和动态抓屏的目标为 %1$d Hz。抓屏速度取决于设备与采样范围。即时模式持续采样，变化模式随内容事件采样，悬浮通知显示期间可持续采样。</string>
     <string name="settings_capture_scale">背景清晰度</string>
     <string name="settings_capture_scale_value">%1$.2fx</string>
     <string name="settings_capture_scale_desc">背景采样清晰度。0.5 更省电，1.0 更清晰。</string>

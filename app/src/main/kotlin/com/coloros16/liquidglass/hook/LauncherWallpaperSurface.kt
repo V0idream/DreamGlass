@@ -37,14 +37,17 @@ internal class LauncherWallpaperSurface {
             false, config.compactOptics, config.grayBaseLuma)).copy(sourcePreblurred = false)
         safeAreas.set(shader, SafeAreas.Scene.DESKTOP, frame.safeMapping)
         val sourceRect = frame.sourceRect
-        if (bitmap !== source || parameters != params || crop != sourceRect) {
-            val shaderInput = if (bitmap === source) null else LiquidGlassShader.createSourceBitmapShader(source)
-            LiquidGlassShader.setUniforms(shader, params, shaderInput, shaderInput,
+        val input = if (bitmap !== source) LiquidGlassShader.sharedSourceBitmapShader(source) else null
+        if (parameters != params) {
+            LiquidGlassShader.setUniforms(shader, params, input, input,
                 sourceRect = sourceRect, maskRect = RectF(0f, 0f, bounds.width(), bounds.height()))
-            bitmap = source
             parameters = params
-            crop.set(sourceRect)
+        } else {
+            if (input != null) LiquidGlassShader.bindSourceShaders(shader, input, input)
+            if (crop != sourceRect) LiquidGlassShader.setSourceRectOnly(shader, sourceRect, sourceRect)
         }
+        bitmap = source
+        crop.set(sourceRect)
         val save = canvas.save()
         try {
             canvas.translate(bounds.left, bounds.top)
@@ -52,6 +55,7 @@ internal class LauncherWallpaperSurface {
         } finally {
             canvas.restoreToCount(save)
         }
+        GlassRefreshRate.request(view)
         return true
     }
 }

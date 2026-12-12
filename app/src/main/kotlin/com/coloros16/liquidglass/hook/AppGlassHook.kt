@@ -144,6 +144,7 @@ object AppGlassHook {
         val s=snapshot ?: return null
         val key=System.identityHashCode(view)
         GlassRegistry.bind(key,view,view.javaClass.name)
+        GlassRefreshRate.request(view)
         val outline=Outline();view.background?.getOutline(outline)
         val radius=GlassRegistry.cornerOverrideFor(key) ?: if(outline.radius>0)outline.radius else minOf(width,height)*.22f
         return SharedGlassParams.resolve(s.values,s.preset,GlassRegistry.overridesFor(key),width,height,radius,
@@ -303,7 +304,10 @@ object AppGlassHook {
                         RuntimeDiagnostics.mark("app-glass-material","组件已使用统一预设；未添加工具栏外框")
                     } else restore(view)
                 }
-                if(applied)nativeMutation {clip(view);Cos17AppSurfaceHooks.onMaterialStateChanged(view,true)}
+                if(applied) {
+                    GlassRefreshRate.request(view)
+                    nativeMutation {clip(view);Cos17AppSurfaceHooks.onMaterialStateChanged(view,true)}
+                }
             } catch(error:Throwable) {
                 blockedUntil=SystemClock.uptimeMillis()+30_000L
                 runCatching { restore(view) };failure(error)

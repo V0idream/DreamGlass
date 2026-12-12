@@ -628,7 +628,6 @@ object BlurDrawHook {
      *  作用：系统行滑动动画的 draw 是主帧源，但其时长/停帧不保证与 450ms 包络对齐——
      *  泵负责每帧重算 θ 并在包络结束时**精确画出归零帧**（否则玻璃会冻结在末帧角度，
      *  等下次随机绘制才跳回 0）。 */
-    private const val NOTIF_TILT_PUMP_TICK_MS = 16L
     private const val NOTIF_TILT_PUMP_MAX_TICKS = 64L
     /** [桌面模式 2026-10-13] 弹出/收回缩放幅度（入场 0.85→1.0，pivot=顶部中央≈摄像头）。系统不写 scale，零冲突。 */
     private const val NOTIF_FLY_SCALE_AMOUNT = 0.75f
@@ -832,6 +831,7 @@ object BlurDrawHook {
     private class ElementBackground(
         val bitmap: Bitmap,
         val region: RectF,
+        val capturedAtNanos: Long = 0L,
     )
 
     /** [spec/21] 文字反转取色 per-TextView 缓存条目：命中条件 = 快照实例不变 + 屏幕位置不变 + 原色不变。
@@ -1522,6 +1522,8 @@ object BlurDrawHook {
                             // Never expose pre-lock app content to native AOD/lockscreen draws.
                             screenSnapshot = null
                             regionSnapshot = null
+                            notificationFrame = null
+                            notificationContrastFrame = null
                             lastSnapshotFingerprint = 0
                             lastRegionSnapshotFingerprint = 0
                             headsUpBurstRemaining = 0
@@ -1678,28 +1680,17 @@ object BlurDrawHook {
     }
 
     // ---- [2026-08-13 captureDisplay 开始延迟优化] 抓屏热路径远程 Prefs 时间节流缓存 ----
-    // bgCaptureScale()/bgCaptureMinIntervalMs() 原每次调用经 api.getRemotePreferences（LibXposed 框架侧
+    // bgCaptureScale() 原每次调用经 api.getRemotePreferences（LibXposed 框架侧
     // 存储，**跨进程 IPC**）读——每次抓屏/入队一次 IPC（1-10ms），是「触发 → captureDisplay 开始」路径上
     // 的非必要延迟。缓存 ≥CAPTURE_PREFS_CACHE_MS 才重读一次（同 readMaterialParams 思路），热路径零 IPC。
     @Volatile
     private var cachedBgCaptureScale = Prefs.DEFAULT_BG_CAPTURE_SCALE
     @Volatile
     private var cachedBgCaptureScaleTimeMs = 0L
-    /** [2026-08-15 主动式持续抓屏] 持续抓屏速率 Hz 缓存（[panelCaptureHz]；热路径 IPC 节流缓存同上） */
-    @Volatile
-    private var cachedPanelCaptureHz = Prefs.DEFAULT_PANEL_CAPTURE_HZ
-    @Volatile
-    private var cachedPanelCaptureHzTimeMs = 0L
-    @Volatile
-    private var cachedBgCaptureMinIntervalMs = Prefs.DEFAULT_BG_CAPTURE_MIN_INTERVAL_MS
-    @Volatile
-    private var cachedBgCaptureMinIntervalMsTimeMs = 0L
     @Volatile
     private var cachedLegacyPeriodicEnabled = Prefs.DEFAULT_BG_PERIODIC_CAPTURE_ENABLE
     @Volatile
     private var cachedLegacyPeriodicEnabledTimeMs = 0L
-    @Volatile
-    private var lastCaptureTime = 0L
     @Volatile
     private var cachedPeriodicCaptureIntervalMs = Prefs.DEFAULT_BG_PERIODIC_CAPTURE_INTERVAL_MS
     @Volatile
@@ -1874,6 +1865,7 @@ object BlurDrawHook {
             }
             // [doc/spec/118+119] 池化双源：FULL/BASE 各自 idle 后台预构造
             val shader = ShaderInstancePool.pollOrCreate(metaball)
+            appliedUniformsMap.remove(id)
             shaderCache[id] = shader
             shaderCacheMb[id] = metaball
             shaderOwnerSet.add(shader)
@@ -1970,9 +1962,8 @@ object BlurDrawHook {
      *  WeakRef 语义原样保留。 */
     private val registeredHostViews = LinkedHashMap<Int, HostEntry>()
 
-    /** [doc/spec/105 P0-1] 全表 invalidate 最小间隔（ms）。60Hz 帧间隔 16.7ms > 16ms ⇒ 每帧照常同步执行；
-     *  120Hz（8.3ms）⇒ 窗口内连发触发合并成一次，全表扫频率减半。 */
-    private const val HOST_INVALIDATE_MIN_INTERVAL_MS = 16L
+    /** 合并同一帧内的宿主失效请求，允许 120 Hz 动画每帧更新。 */
+    private const val HOST_INVALIDATE_MIN_INTERVAL_MS = GlassRefreshRate.TICK_MS
     /** [doc/spec/105 P0-1] 脏标记：节流窗口内已有触发在排队 → 新触发直接合并（不重复排） */
     @Volatile
     private var hostInvalidatePending = false
@@ -2318,7 +2309,9 @@ object BlurDrawHook {
     @Volatile private var cachedCcBlurOnButtons = Prefs.DEFAULT_CC_BLUR_ON_BUTTONS
     @Volatile private var cachedCcBlurOnButtonsTimeMs = 0L
     private val buttonBackdropWorkerDelegate = lazy {
-        ButtonBackdropWorker(::postInvalidateHosts, { error ->
+        ButtonBackdropWorker({
+            if (isolatedNotificationCapture()) postInvalidateNotificationHosts() else postInvalidateHosts()
+        }, { error ->
             logThrottled("button-system-blur-failed", Log.WARN) {
                 "button system blur unavailable; keep independent material: ${error.javaClass.simpleName}"
             }
@@ -2351,6 +2344,28 @@ object BlurDrawHook {
         visibleCaptureHost(captureMenuHost?.get()), IslandGlass.demand(),
     )
 
+    private fun isolatedNotificationCapture(): Boolean = NotificationCapturePolicy.isolated(
+        isHeadsUpHostActive() || isSimpleBannerHostActive(),
+        panelExpansionActive && visibleCaptureHost(shadeRootViewCache),
+        isCardBackgroundHostActive(), visibleCaptureHost(captureMenuHost?.get()), IslandGlass.demand(),
+    )
+
+    private data class NotificationFrame(
+        val background: ElementBackground, val epoch: Long, val fingerprint: Int, val capturedAtMs: Long,
+    )
+    private var lastBannerDrawLogMs = 0L
+    @Volatile private var bannerHardwareCapture = true
+    private var lastBannerContrastRequestMs = 0L
+    @Volatile private var notificationFrame: NotificationFrame? = null
+    private var notificationFullCaptureEpoch = Long.MIN_VALUE
+    private var lastCaptureStartedNanos = 0L
+    @Volatile private var notificationAwaitingFirstFrame = Long.MIN_VALUE
+    private var captureStatsEpoch = Long.MIN_VALUE
+    private var captureStatsSource = ""
+    private var captureStatsStartMs = 0L
+    private var captureStatsAttempts = 0
+    private var captureStatsSuccess = 0
+
     @Volatile private var captureRetryAtMs = 0L
     @Volatile private var captureEpoch = 0L
     private val overlayFrameEpochs = OverlayFrameEpochs()
@@ -2359,7 +2374,6 @@ object BlurDrawHook {
     @Volatile private var islandRequiredCaptureEpoch = Long.MIN_VALUE
     private var lastCaptureStartMs = 0L
     private var lastCaptureScene = Long.MIN_VALUE
-    private var lastCaptureCostMs = 0L
     private val captureWake = Object()
     private val captureStartup = CaptureStartup()
     private val capturePerformance = CapturePerformance()
@@ -2379,7 +2393,6 @@ object BlurDrawHook {
         safeModuleTask(action)
     }, "DreamGlass-scene").apply { isDaemon = true }
 
-    private val backgroundCadence=BackgroundCadence()
     private var engineCache=Prefs.DEFAULT_BLUR_ENGINE
     private var engineCacheAt=0L
     private fun blurEngine():Int {
@@ -2400,6 +2413,14 @@ object BlurDrawHook {
         val panelRadius = if (!params.buttonBlurOverride && ccBlurOnButtonsEnabled() &&
             isButtonBlurRegion(id) && observedPanelBlurRadius > 0)
             ButtonBackdropBlur.radius(observedPanelBlurRadius, ccBlurStrength()) else null
+        if (sourceIsSnapshot && captureMode() != Prefs.BG_CAPTURE_MODE_STATIC) {
+            // All dynamic SystemUI surfaces render the current capture. A shared
+            // offscreen job would introduce up to another display-frame backlog.
+            val radius = panelRadius?.let { ButtonBackdropBlur.liveRadius(it, params.surfacePolish) }
+                ?: params.blurRadius
+            return ButtonBackdropBinding.Bound(source, sourceRect,
+                params.copy(blurRadius = radius, sourcePreblurred = false, liveBackdropBlur = true))
+        }
         return ButtonBackdropBinding.resolve(buttonBackdropWorker, source, screen, sourceRect,
             sourceIsSnapshot, params, panelRadius)
     }
@@ -2432,8 +2453,6 @@ object BlurDrawHook {
     // ---- [2026-08-15 轻打扰折叠横幅玻璃化 方案 B] Simple Banner 宿主 hook 字段 ----
     /** Simple Banner glass hook 是否已挂（install 幂等） */
     private var simpleBannerGlassMounted = false
-    /** [诊断] FullScreenBanner.dispatchDraw 命中计数（节流日志：每 120 帧打一条，防刷屏） */
-    private var simpleBannerDispatchCount = 0
     /** Simple Banner 活跃宿主（持续抓屏驱动；dispatchDraw 命中时登记，横幅消失自动清） */
     private var simpleBannerActiveHost: WeakReference<View>? = null
     /** Simple Banner 持续抓屏 worker 运行标志（幂等） */
@@ -5896,8 +5915,6 @@ object BlurDrawHook {
             unifiedScope = isUnifiedCornerScope(bgView, target, "nbv"),
         )
         val previous = screenRegionMap[key]
-        if (isHeadsUpBgView(bgView) && headsUpActiveHost?.get() !== bgView)
-            triggerHeadsUpAppearanceCapture(bgView)
         // 每帧重绑（幂等，同 clazz 只 touch）：动画态重建的 target 换实例后 cardClass 不丢
         GlassRegistry.bind(key, target, CLASS_NBV_EXT_IMP)
         notificationMaterialMapped.set(true)
@@ -5947,6 +5964,8 @@ object BlurDrawHook {
                     triggerBackgroundCapture()
                 }
             }
+        } else if (headsUp && headsUpActiveHost?.get() !== bgView) {
+            triggerHeadsUpAppearanceCapture(bgView)
         }
     }
 
@@ -6890,7 +6909,7 @@ object BlurDrawHook {
                         ticks = 0
                     }
                     if (ticks < NOTIF_TILT_PUMP_MAX_TICKS && notifTiltAnims.isNotEmpty()) {
-                        mainHandler().postDelayed(this, NOTIF_TILT_PUMP_TICK_MS)
+                        mainHandler().postDelayed(this, GlassRefreshRate.TICK_MS)
                     } else {
                         notifTiltPumpRunning = false
                         logThrottled("notif-tilt-pump", Log.INFO, 5000L) {
@@ -7578,6 +7597,7 @@ object BlurDrawHook {
         source: String = "seedling-heuristic",
         cornerRadiusOverride: Float = 0f,
         nativeArcRadius: Float? = null,
+        requestOnRegistration: Boolean = true,
     ): Boolean {
         if (source.startsWith("seedling-") && !seedlingRuntimeAllowed()) return false
         registerHostView(hostView)
@@ -7597,7 +7617,7 @@ object BlurDrawHook {
         if (previous == null) {
             screenRegionMap[id] = entry
             if (screenRegionMap.size > 1024) screenRegionMap.clear()
-            triggerBackgroundCapture()
+            if (requestOnRegistration) triggerBackgroundCapture()
             Lg.i(TAG, "seedling-card: region registered id=$id view=$hostName region=$screenRegion corner=$cornerRadius")
         } else if (previous.region != screenRegion || previous.autoBounds != bounds || nativeSliderContourChanged(previous, entry)) {
             screenRegionMap[id] = entry
@@ -8629,54 +8649,71 @@ object BlurDrawHook {
                 params = params.copy(dispersion = params.dispersion * VOLUME_DISPERSION_DAMP)
             }
         }
-        // Use the same bounded GPU backdrop binding as shade cards. This path used
-        // to bypass it entirely after capture became demand-driven, leaving sparse
-        // raw sampling and the ROM's heavy dark blur as the apparent material.
+        val simpleBanner = entry.hostViewName.startsWith(SIMPLE_BANNER_TAG)
         val binding = bindQualityBackdrop(id, source, renderSource.screenRect, srcRect,
             renderSource.isSnapshotSource, params)
-        source=binding.bitmap;srcRect=binding.sourceRect;params=binding.params
+        source = binding.bitmap
+        srcRect = binding.sourceRect
+        params = binding.params
         val shader = obtainShader(id, metaball = entry.metaBall != null)
-        val sourceShader = LiquidGlassShader.sharedSourceBitmapShader(source)
-        // σ 分档三档源：命中绑档位 shader + 折算 rect，miss 回退现状源（本函数每帧全量重绑，无轻量分支）
+        // 卡片移动或换帧时只更新采样输入，尺寸、材质和形状变化时重新绑定全部参数。
         val seedlingWantDiv = lowResTierOf(0.807f * params.blurRadius)
         val seedlingTier = if (params.sourcePreblurred) null else buildLowResTierShader(source, srcRect, seedlingWantDiv)
-        LiquidGlassShader.setUniforms(
-            shader, params, sourceShader, seedlingTier?.shader ?: sourceShader,
-            sourceRect = srcRect,
-            lowResSourceRect = seedlingTier?.lowResSrcRect ?: srcRect,
-            debugCoord = 0f,
-            maskRect = null,
-            maskCornerRadius = 0f,
-            cornerConicBlend = 1f,
-            maskOffsetX = 0f,
-            maskOffsetY = 0f,
-            maskAlpha = 0f,  // 桌面流体云无 shade 遮罩（遮罩仅作用于 SystemUI 下拉）
-        )
-        appliedUniformsMap[id] = AppliedKey(
+        val uniforms = AppliedKey(
             frame = 0L, sourceBitmapId = System.identityHashCode(source),
             viewport = viewport, srcRect = srcRect, maskRect = null,
             cornerIsConic = entry.cornerIsConic, cornerWeight = entry.cornerWeight,
             cornerRadius = cornerRadius, cornerConicBlend = 1f, maskAlpha = 0f,
             lowResDiv = if (seedlingTier != null) seedlingWantDiv else 0,
+            materialHash = params.hashCode(),
         )
+        val previous = appliedUniformsMap[id]
+        if (uniforms != previous) {
+            val sourceShader = LiquidGlassShader.sharedSourceBitmapShader(source)
+            val lowRect = seedlingTier?.lowResSrcRect ?: srcRect
+            if (previous != null && previous.copy(sourceBitmapId = uniforms.sourceBitmapId, srcRect = srcRect,
+                    lowResDiv = uniforms.lowResDiv) == uniforms) {
+                if (previous.sourceBitmapId != uniforms.sourceBitmapId || previous.lowResDiv != uniforms.lowResDiv) {
+                    LiquidGlassShader.bindSourceShaders(shader, sourceShader, seedlingTier?.shader)
+                }
+                LiquidGlassShader.setSourceRectOnly(shader, srcRect, lowRect)
+            } else {
+                LiquidGlassShader.setUniforms(shader, params, sourceShader, seedlingTier?.shader ?: sourceShader,
+                    sourceRect = srcRect, lowResSourceRect = lowRect, debugCoord = 0f)
+            }
+            appliedUniformsMap[id] = uniforms
+            if (simpleBanner && params.liveBackdropBlur) {
+                val frame = notificationFrame?.takeIf { it.background.bitmap === source }
+                val now = SystemClock.uptimeMillis()
+                if (frame != null && now - lastBannerDrawLogMs >= 500L) {
+                    lastBannerDrawLogMs = now
+                    Log.i("DG-GlassPerf", "banner frame age at draw=${now - frame.capturedAtMs}ms source=${source.config}")
+                }
+            }
+        }
         canvas.save()
         var drawn=false
         try {
             canvas.translate(offsetX, offsetY)
             seedlingGlassPaint.shader = shader
-            val path = android.graphics.Path().apply {
-                val r = cornerRadius
-                addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, android.graphics.Path.Direction.CW)
+            if (simpleBanner) {
+                canvas.drawRoundRect(viewport, cornerRadius, cornerRadius, seedlingGlassPaint)
+            } else {
+                val path = android.graphics.Path().apply {
+                    addRoundRect(viewport, cornerRadius, cornerRadius, android.graphics.Path.Direction.CW)
+                }
+                canvas.drawPath(path, seedlingGlassPaint)
             }
-            canvas.drawPath(path, seedlingGlassPaint)
             drawn=true
         } catch (t: Throwable) {
+            if (simpleBanner && source.config == Bitmap.Config.HARDWARE) bannerHardwareCapture = false
             Lg.e(TAG, "seedling-card: draw glass on canvas failed id=$id", t)
         } finally {
             // 清理 paint.shader（防止残留到下一帧其他绘制）；canvas.restore 还原 translate
             seedlingGlassPaint.shader = null
             canvas.restore()
         }
+        if (drawn) GlassRefreshRate.request(host)
         return drawn
     }
 
@@ -8856,7 +8893,7 @@ object BlurDrawHook {
 
     /**
      * [2026-08-15 持续抓屏对齐 heads-up] 流体云展开大卡显示期间主动持续抓屏 worker：命中期间以
-     * [continuousCaptureIntervalMs]（[panelCaptureHz] 速率：运动 120Hz / 静止 60Hz）循环
+     * [continuousCaptureIntervalMs]（120 Hz 调度目标）循环
      * [scheduleElementCaptures](force=true) → 入队主 worker 队列（captureDisplay 主 worker 串行，
      * 本线程零阻塞；pending 去重单通道）。停止：卡片收起/窗口销毁（[isCardBackgroundHostActive] false）
      * → 退出（零后台耗电）；锁屏期间不启动/退出。与 heads-up / simple-banner 持续源独立。
@@ -8877,11 +8914,14 @@ object BlurDrawHook {
         // Require a fresh scene for this overlay, without blanking other visible glass.
         // Publication is atomic from the renderer's perspective: only a frame stamped
         // after this reveal can replace its native fallback. Never recycle a previous app.
-        val revealEpoch = ++captureEpoch
-        noteCaptureReveal()
-        if (banner) bannerRequiredCaptureEpoch = revealEpoch else cloudRequiredCaptureEpoch = revealEpoch
-        lastSnapshotFingerprint=0;lastRegionSnapshotFingerprint=0
-        triggerBackgroundCapture(contentChange=true)
+        if (!banner) cloudRequiredCaptureEpoch = ++captureEpoch
+        if (banner && isolatedNotificationCapture()) {
+            wakeNotificationCapture(host)
+        } else {
+            noteCaptureReveal()
+            lastSnapshotFingerprint=0;lastRegionSnapshotFingerprint=0
+            triggerBackgroundCapture(contentChange=true)
+        }
         try {
             safeThread {
                 try {
@@ -8951,25 +8991,6 @@ object BlurDrawHook {
                     chain.proceed(args)
                 } else chain.proceed()
             }
-            // ViewGroup.dispatchDraw can bypass a base-class hook on optimized ROMs.
-            // Own only the actual background paint, leaving native content untouched.
-            val draw = View::class.java.getDeclaredMethod("draw", Canvas::class.java)
-            api.hook(draw).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
-                val host = chain.getThisObject() as? View
-                if (host?.javaClass?.name == CLASS_FULL_SCREEN_BANNER && simpleBannerGlassAllowed()) {
-                    runCatching {
-                        val original = host.background
-                        if (original !is SimpleBannerGlassDrawable)
-                            host.background = simpleBannerBackground(host, original)
-                        if (simpleBannerActiveHost?.get() !== host) {
-                            simpleBannerActiveHost = WeakReference(host)
-                            simpleBannerContinuousRunning = false
-                        }
-                        if (!simpleBannerContinuousRunning) startSimpleBannerContinuousCapture()
-                    }.onFailure { Lg.e(TAG, "simple-banner: background attachment failed", it) }
-                }
-                chain.proceed()
-            }
             runCatching { api.deoptimize(View::class.java.getDeclaredMethod("setBackground", Drawable::class.java)) }
             simpleBannerGlassMounted = true
             Lg.i(TAG, "Simple banner glass mounted at native background paint (basic notification)")
@@ -8988,23 +9009,24 @@ object BlurDrawHook {
     private class SimpleBannerGlassDrawable(host: View, original: Drawable?) :
         BoundedGlassDrawable(host, original,
             enabled = { simpleBannerGlassAllowed() },
-            render = { canvas, target, _ ->
-                if (simpleBannerActiveHost?.get() !== target) {
-                    simpleBannerActiveHost = WeakReference(target)
-                    simpleBannerContinuousRunning = false
-                }
-                if (!simpleBannerContinuousRunning) startSimpleBannerContinuousCapture()
-                renderSimpleBannerGlass(canvas, target)
-            },
+            render = { canvas, target, _ -> renderSimpleBannerGlass(canvas, target) },
             rendered = { RuntimeDiagnostics.mark("simple_banner_paint", "顶部轻打扰通知已在背景出口绘制液态玻璃，不依赖流体云会员开关") },
-            failure = { Lg.e(TAG, "simple-banner: glass failed; retain native background", it) },
+            failure = {
+                if (notificationFrame?.background?.bitmap?.config == Bitmap.Config.HARDWARE) {
+                    bannerHardwareCapture = false
+                }
+                Lg.e(TAG, "simple-banner: glass failed; retain native background", it)
+            },
             forwardNativeCallbacks = true, hideNativeBlurOnGlass = true)
 
     /** Retry after native attachment/layout, then capture only a visible banner. */
     private fun mountSimpleBannerAttachHook(api: XposedInterface, classLoader: ClassLoader) {
         if (simpleBannerAttachMounted) return
         try {
-            val method = View::class.java.getDeclaredMethod(METHOD_ON_ATTACHED_TO_WINDOW).apply { isAccessible = true }
+            val method = runCatching {
+                hostForName(CLASS_FULL_SCREEN_BANNER, classLoader).getDeclaredMethod(METHOD_ON_ATTACHED_TO_WINDOW)
+            }.getOrElse { View::class.java.getDeclaredMethod(METHOD_ON_ATTACHED_TO_WINDOW) }
+                .apply { isAccessible = true }
             api.hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                 val result = chain.proceed()
                 val host = chain.getThisObject() as? View
@@ -9014,14 +9036,13 @@ object BlurDrawHook {
                     val ref = WeakReference(host)
                     host.post {
                         val current = ref.get() ?: return@post
-                        if (!simpleBannerGlassAllowed() || !visibleCaptureHost(current)) return@post
+                        if (!simpleBannerGlassAllowed() || !current.isAttachedToWindow) return@post
                         runCatching {
-                            if (simpleBannerActiveHost?.get() !== current) {
-                                simpleBannerActiveHost = WeakReference(current)
-                                simpleBannerContinuousRunning = false
+                            val original = current.background
+                            if (original !is SimpleBannerGlassDrawable) {
+                                current.background = simpleBannerBackground(current, original)
                             }
-                            if (!simpleBannerContinuousRunning) startSimpleBannerContinuousCapture()
-                            current.postInvalidateOnAnimation()
+                            recordSimpleBannerRegion(current)
                         }.onFailure { Lg.e(TAG, "simple-banner: attached capture failed", it) }
                     }
                 }
@@ -9040,7 +9061,7 @@ object BlurDrawHook {
      * [spec/61 2026-08-23] 流体云展开大卡 attach 强制启动持续抓屏（仿 Simple Banner attach hook）：
      * CardBackgroundView attach 窗口即触发——比 onDraw 绘制命中可靠（attach 是必然事件，绘制稳定后
      * onDraw 可能不再触发 → 依赖它的持续抓屏 worker 启动慢/不启动）。命中 → 登记活跃宿主 +
-     * 强制启动持续抓屏（[startCardBackgroundContinuousCapture]，面板同款速率：运动 120Hz / 静止 60Hz）。
+     * 强制启动持续抓屏（[startCardBackgroundContinuousCapture]，面板同款 120 Hz 调度目标）。
      * 字符串类名比较快路径（全局高频方法，未命中立即 proceed）；ExceptionMode.PROTECTIVE + try-catch。
      */
     private fun mountCardBackgroundAttachHook(api: XposedInterface, classLoader: ClassLoader) {
@@ -9479,23 +9500,40 @@ object BlurDrawHook {
         }
     }
 
-    /** Record the banner geometry before requesting GPU input; never capture on UI. */
-    private fun renderSimpleBannerGlass(canvas: Canvas, banner: View): Boolean {
-        if (!simpleBannerGlassAllowed()) return false
+    private val bannerScreenLocation = ThreadLocal.withInitial { IntArray(2) }
+
+    /** Publish the geometry before waking the first asynchronous capture. */
+    private fun recordSimpleBannerRegion(banner: View): RectF? {
         val w = banner.width
         val h = banner.height
-        if (w <= 0 || h <= 0 || !visibleCaptureHost(banner)) return false
-        val loc = IntArray(2)
-        try { banner.getLocationOnScreen(loc) } catch (_: Throwable) { return false }
+        if (w <= 0 || h <= 0 || !visibleCaptureHost(banner)) return null
+        val loc = bannerScreenLocation.get()!!
+        try { banner.getLocationOnScreen(loc) } catch (_: Throwable) { return null }
         val screenRegion = RectF(
             loc[0].toFloat(), loc[1].toFloat(),
             (loc[0] + w).toFloat(), (loc[1] + h).toFloat(),
         )
         val id = System.identityHashCode(banner)
-        // Registration precedes capture, so the banner's own window is excluded.
-        // GPU source arrival invalidates this host; never block UI on screen capture.
-        if (!registerSeedlingCardRegion(id, screenRegion, Rect(0, 0, w, h), banner, "simple-banner")) return false
-        return drawSeedlingGlassOnCanvas(canvas, banner, id, w, h, screenRegion, offsetX = 0f, offsetY = 0f)
+        val previous = screenRegionMap[id]
+        if (previous == null || previous.hostViewRef?.get() !== banner || previous.region != screenRegion) {
+            registerSeedlingCardRegion(id, screenRegion, Rect(0, 0, w, h), banner,
+                "simple-banner", requestOnRegistration = false)
+        }
+        if (simpleBannerActiveHost?.get() !== banner) {
+            simpleBannerSfcCache = null
+            simpleBannerSfcMissAt = 0L
+            bannerRequiredCaptureEpoch = ++captureEpoch
+            simpleBannerActiveHost = WeakReference(banner)
+            simpleBannerContinuousRunning = false
+        }
+        if (!simpleBannerContinuousRunning) startVisibleOverlayCapture(banner = true)
+        return screenRegion
+    }
+
+    private fun renderSimpleBannerGlass(canvas: Canvas, banner: View): Boolean {
+        val screenRegion = recordSimpleBannerRegion(banner) ?: return false
+        return drawSeedlingGlassOnCanvas(canvas, banner, System.identityHashCode(banner),
+            banner.width, banner.height, screenRegion, offsetX = 0f, offsetY = 0f)
     }
 
     /** The active window, not an optional membership preference, admits banner capture. */
@@ -9507,18 +9545,6 @@ object BlurDrawHook {
         } catch (t: Throwable) {
             false
         }
-    }
-
-    /**
-     * [2026-08-15 轻打扰折叠横幅] 横幅显示期间主动持续抓屏 worker：命中期间以 [continuousCaptureIntervalMs]
-     *  （[panelCaptureHz] 速率：运动 120Hz / 静止 60Hz）循环 [scheduleElementCaptures](force=true) →
-     *  入队主 worker 队列（captureDisplay 主 worker 串行，本线程零阻塞；pending 去重单通道）。
-     *  停止：横幅消失（detach/回 shade）→ [isSimpleBannerHostActive] false → 退出（零后台耗电）；
-     *  锁屏期间不启动/退出（被动事件触发不受影响）。与 heads-up 持续源独立。
-     */
-    private fun startSimpleBannerContinuousCapture(force: Boolean = false) {
-        // force never bypasses visibility/lockscreen safety. Attach is only a wake-up event.
-        startVisibleOverlayCapture(true)
     }
 
     // ------------------------------------------------------------ [spec/44b 停用区] 流体云展开卡片玻璃化（OplusCustomRow 宿主，真机实证上错位置停用）
@@ -10241,12 +10267,14 @@ object BlurDrawHook {
     private class LocalContrastFrame(val map: BackgroundContrastMap, val region: RectF, val capturedAtMs: Long)
     private class LocalRegionColor(val frame: LocalContrastFrame, val bounds: RectF, val dim: Float, val rgb: Int, val gray: Float)
     @Volatile private var localContrastFrame: LocalContrastFrame? = null
+    @Volatile private var notificationContrastFrame: Pair<Long, LocalContrastFrame>? = null
     // Main-thread only; the worker publishes a complete immutable frame rather than touching this cache.
     private val localRegionColors = HashMap<Int, LocalRegionColor>()
     private var localRegionColorsFrame: LocalContrastFrame? = null
 
     private fun localRegionTextColor(original: Int, x: Int, y: Int): Int? {
-        val frame = localContrastFrame ?: return null
+        val scoped = notificationContrastFrame?.takeIf { it.first == captureEpoch }
+        val frame = if (scoped != null && isolatedNotificationCapture()) scoped.second else localContrastFrame ?: return null
         if (!frame.region.contains(x.toFloat(), y.toFloat())) return null
         if (localRegionColorsFrame !== frame) {
             localRegionColors.clear()
@@ -10626,7 +10654,6 @@ object BlurDrawHook {
      * 每次回调都全表 invalidate → 每帧重录 display list（gfxinfo `Slow issue draw 2449` 的主因，
      * spec/102 §3.1 H3）。现同 [HOST_INVALIDATE_MIN_INTERVAL_MS] 窗口内的连发触发**合并成一次**
      *（置脏 + 延迟补跑，不丢触发）；窗口外首次触发仍**同步执行**（保持原语义，当前帧生效）。
-     * 60Hz（帧间隔 16.7ms）⇒ 每帧仍在窗口外 → 行为与原实现一致；120Hz ⇒ 至多每 16ms 一次全表扫。
      * 真正的全表遍历在 [doInvalidateRegisteredHostViews]。
      */
     private fun invalidateRegisteredHostViews() {
@@ -10739,6 +10766,7 @@ object BlurDrawHook {
      *  补算一次（worker 线程跑全图扫描，不阻塞主线程）。 */
     private val motionResetRunnable = safeRunnable {
         isMotionActive = false
+        if (panelExpansionActive) triggerBackgroundCapture(contentChange = false)
         // [doc/spec/49] 拖动结束补算（读最新快照 @Volatile；全图扫描放 worker 线程）
         // [doc/spec/108 M4] 改走 runTextContrastScanAsync：原来在这里裸起 Thread，与 textScan worker
         // 并发写同一份 qsPixelBuf 且**无单飞闸**；复用同一道 CAS 单飞 + updateQsBrightness 的互斥锁。
@@ -10836,7 +10864,10 @@ object BlurDrawHook {
                     forceCaptureScene = isHeadsUpHostActive() ||
                         isCardBackgroundHostActive() ||
                         isSimpleBannerHostActive()
-                    if (forceCaptureScene) {
+                    if (isolatedNotificationCapture()) {
+                        // The visible notification sessions feed the same serial worker.
+                        forceCaptureScene = false
+                    } else if (forceCaptureScene) {
                         // 面板自身在渲染时让路（面板有它自己的抓屏通道覆盖），其余一律强制抓；
                         // 区域级抓屏开关开 → 只抓瞬态元素并集 bbox（存独立缓冲），否则整屏
                         if (!isShadeRenderingNow()) {
@@ -10890,17 +10921,9 @@ object BlurDrawHook {
             }
         }
         if (!hasLive) return
-        // 续跑间隔：强制抓场景（瞬态三场景活跃）→ 面板同款速率（continuousCaptureIntervalMs）；
-        // 即时模式 → 固定 1000/panel_capture_hz（取消 idle-skip，静止也按速抓）；
-        // 变化模式 → 兜底间隔（bg_periodic_capture_interval_ms，默认 500ms）。
-        val interval = when {
-            highRate -> continuousCaptureIntervalMs()
-            captureMode() == Prefs.BG_CAPTURE_MODE_IMMEDIATE -> {
-                val hz = panelCaptureHz().coerceAtLeast(1)
-                (1000.0 / hz).toLong().coerceIn(4L, 1000L)
-            }
-            else -> periodicCaptureIntervalMs().toLong()
-        }
+        val interval = if (highRate || captureMode() == Prefs.BG_CAPTURE_MODE_IMMEDIATE) {
+            continuousCaptureIntervalMs()
+        } else periodicCaptureIntervalMs().toLong()
         if (interval <= 0L) return
         periodicCapturePosted = true
         try {
@@ -10918,39 +10941,31 @@ object BlurDrawHook {
     /** 抓屏模式：0=即时 / 1=变化 / 2=静态。≤1s TTL 缓存，读失败/越界回默认 1（变化）。 */
     private fun captureMode(): Int = Prefs.captureMode(api)
 
-    /** 即时抓屏速率 Hz（KEY_PANEL_CAPTURE_HZ，默认 60，clamp 30~120）。
-     *  远程 Prefs 时间节流缓存（≥CAPTURE_PREFS_CACHE_MS 才重读，配置改动 ≤1s 生效；
-     *  持续 worker 每 tick 调用，热路径零 IPC）。存量越界值读取时夹到 30~120。 */
-    private fun panelCaptureHz(): Int {
-        val now = SystemClock.uptimeMillis()
-        if (now - cachedPanelCaptureHzTimeMs < CAPTURE_PREFS_CACHE_MS) return cachedPanelCaptureHz
-        val a = api ?: return Prefs.DEFAULT_PANEL_CAPTURE_HZ
-        val v = try {
-            Prefs.readIntCompat(Prefs.read(a), Prefs.KEY_PANEL_CAPTURE_HZ, Prefs.DEFAULT_PANEL_CAPTURE_HZ)
-                .coerceIn(Prefs.PANEL_CAPTURE_HZ_MIN, Prefs.PANEL_CAPTURE_HZ_MAX)
-        } catch (t: Throwable) {
-            Lg.w(TAG, "prefs read panel_capture_hz failed, default ${Prefs.DEFAULT_PANEL_CAPTURE_HZ}", t)
-            Prefs.DEFAULT_PANEL_CAPTURE_HZ
-        }
-        cachedPanelCaptureHz = v
-        cachedPanelCaptureHzTimeMs = now
-        return v
-    }
+    private fun continuousCaptureIntervalMs(): Long = GlassRefreshRate.TICK_MS
 
-    /** 即时模式沿用配置速率（静止减半）；变化模式运动最多 30Hz、静止最多 12Hz。
-     * 持续抓屏 tick 间隔：
-     *  ——用 [isMotionActive] 运动标志判定（[markMotion] 由面板动画 / 内容变化 / 元素移动（QS 翻页 /
-     *  setExpansionHeight / 通知卡滑动）置位，复位延迟 300ms）。
-     *  间隔 = 1000/有效Hz ms，clamp 4~1000ms（防过快打爆 SF / 过慢背景滞后）。下拉面板与通知横幅共用
-     *  同一套速率（[startPanelContinuousCapture] / [startHeadsUpContinuousCapture]）。 */
-    private fun continuousCaptureIntervalMs(): Long = backgroundCadence.admittedIntervalMs(
-        SystemClock.uptimeMillis(), panelCaptureHz(), isMotionActive,
-        captureMode() == Prefs.BG_CAPTURE_MODE_IMMEDIATE)
+    private fun wakeNotificationCapture(host: View) {
+        val epoch = captureEpoch
+        captureStartup.reveal(SystemClock.uptimeMillis())
+        notificationAwaitingFirstFrame = epoch
+        GlassRefreshRate.request(host)
+        val start = Runnable {
+            val ready = synchronized(captureWake) {
+                if (notificationAwaitingFirstFrame != epoch) false else {
+                    notificationAwaitingFirstFrame = Long.MIN_VALUE
+                    captureWake.notifyAll()
+                    true
+                }
+            }
+            if (ready && captureEpoch == epoch) scheduleElementCaptures()
+        }
+        // Avoid competing with the native banner's very first frame.
+        if (host.isHardwareAccelerated) runCatching { host.viewTreeObserver.registerFrameCommitCallback(start) }
+        mainHandler().postDelayed(start, 40L)
+    }
 
     private fun noteCaptureReveal() {
         val now = SystemClock.uptimeMillis()
         synchronized(captureWake) {
-            backgroundCadence.reveal(now)
             captureStartup.reveal(now)
             // A reveal can shorten an idle deadline while the serial worker is waiting.
             captureWake.notifyAll()
@@ -10960,14 +10975,10 @@ object BlurDrawHook {
 
     private fun awaitCaptureSlot(): Boolean = synchronized(captureWake) {
         while (screenInteractive && captureDemandActive() && captureMode() != Prefs.BG_CAPTURE_MODE_STATIC) {
-            val now = SystemClock.uptimeMillis()
-            val interval = if (fastCaptureStartup(now)) {
-                CaptureStartup.MIN_INTERVAL_MS
-            } else continuousCaptureIntervalMs()
-            val wait = CaptureDemandPolicy.pacedWaitMs(now, lastCaptureStartMs, interval,
-                lastCaptureCostMs, sameScene = lastCaptureScene == captureEpoch)
+            val wait = GlassRefreshRate.waitNanos(System.nanoTime(), lastCaptureStartedNanos,
+                sameScene = lastCaptureScene == captureEpoch)
             if (wait == 0L) return@synchronized true
-            captureWake.wait(wait)
+            captureWake.wait(wait / 1_000_000L, (wait % 1_000_000L).toInt())
         }
         false
     }
@@ -11041,24 +11052,6 @@ object BlurDrawHook {
         }
         cachedLegacyPeriodicEnabled = v
         cachedLegacyPeriodicEnabledTimeMs = now
-        return v
-    }
-
-    /** 存量变化节流间隔 ms（KEY_BG_CAPTURE_MIN_INTERVAL_MS，默认 0=不节流）。 */
-    private fun bgCaptureMinIntervalMs(): Int {
-        val now = SystemClock.uptimeMillis()
-        if (now - cachedBgCaptureMinIntervalMsTimeMs < CAPTURE_PREFS_CACHE_MS) return cachedBgCaptureMinIntervalMs
-        val a = api ?: return Prefs.DEFAULT_BG_CAPTURE_MIN_INTERVAL_MS
-        val v = try {
-            Prefs.readIntCompat(
-                Prefs.read(a), Prefs.KEY_BG_CAPTURE_MIN_INTERVAL_MS, Prefs.DEFAULT_BG_CAPTURE_MIN_INTERVAL_MS
-            ).coerceAtLeast(0)
-        } catch (t: Throwable) {
-            Lg.w(TAG, "prefs read bg_capture_min_interval_ms failed, default 0", t)
-            Prefs.DEFAULT_BG_CAPTURE_MIN_INTERVAL_MS
-        }
-        cachedBgCaptureMinIntervalMs = v
-        cachedBgCaptureMinIntervalMsTimeMs = now
         return v
     }
 
@@ -12240,7 +12233,9 @@ object BlurDrawHook {
             // [doc/spec/105 P1-3] 快速路径不走 obtainShader → 手动 touch LRU 位，防活跃元素被误淘汰
             touchShaderCache(id)
             logRenderMode(id, "GLASS")
-            return refreshShaderUniforms(paint, current, drawable, bounds)
+            return refreshShaderUniforms(paint, current, drawable, bounds).also { applied ->
+                if (applied) GlassRefreshRate.request(screenRegionMap[id]?.hostViewRef?.get())
+            }
         }
 
         // 2) 构造液态玻璃 shader（编译/反射/uniform/坐标映射任何异常或缺失 → 回退，不动 paint）
@@ -12279,6 +12274,7 @@ object BlurDrawHook {
             return false
         }
         logRenderMode(id, "GLASS")
+        GlassRefreshRate.request(screenRegionMap[id]?.hostViewRef?.get())
         if (!replacedOnce) {
             replacedOnce = true
             Lg.i(TAG, "render: first liquid glass replace, bounds=$bounds")
@@ -13170,6 +13166,16 @@ object BlurDrawHook {
             }
         }
         if (!captureDemandActive()) return null
+        val host = entry?.hostViewRef?.get()
+        val targetRegion = region ?: entry?.region
+        if (targetRegion != null && host != null && captureMode() != Prefs.BG_CAPTURE_MODE_STATIC) {
+            if (host === simpleBannerActiveHost?.get()) {
+                val frame = notificationFrame?.takeIf { it.epoch >= bannerRequiredCaptureEpoch }
+                if (frame != null && isolatedNotificationCapture()) return frame.background
+            } else if (host === headsUpActiveHost?.get() && isolatedNotificationCapture()) {
+                return notificationFrame?.takeIf { it.epoch == captureEpoch }?.background
+            }
+        }
         val requiredEpoch = if (captureMode() == Prefs.BG_CAPTURE_MODE_STATIC) Long.MIN_VALUE else when {
             id == null -> Long.MIN_VALUE
             screenRegionMap[id]?.hostViewName?.startsWith(SEEDLING_CARDVIEW_TAG) == true -> cloudRequiredCaptureEpoch
@@ -13178,7 +13184,15 @@ object BlurDrawHook {
             else -> Long.MIN_VALUE
         }
         val regional = if (id != null && region != null) regionRenderSourceSnapshot(id, region) else null
-        return overlayFrameEpochs.select(regional, requestScreenSnapshotAsync(requiredEpoch), requiredEpoch) {it.bitmap}
+        val full = requestScreenSnapshotAsync(requiredEpoch)
+        val newestRegion = regional?.takeIf {
+            full == null || it.capturedAtNanos >= full.capturedAtNanos
+        }
+        val selected = overlayFrameEpochs.select(newestRegion, full, requiredEpoch) {it.bitmap}
+        if (selected != null || host == null || host !== simpleBannerActiveHost?.get() ||
+            captureMode() == Prefs.BG_CAPTURE_MODE_STATIC) return selected
+        // Keep the last isolated frame across a temporary transition to the shared capture path.
+        return notificationFrame?.takeIf { it.epoch >= requiredEpoch }?.background
     }
 
     private fun resolveRenderSource(id: Int, screenRegion: RectF): RenderSource? {
@@ -13930,17 +13944,7 @@ object BlurDrawHook {
         if (captureMode() == Prefs.BG_CAPTURE_MODE_STATIC) return
         // [spec/55 诊断日志] 触发时间戳（t2）——「hook 触发 → 抓屏请求」延迟（hook 可靠否）；contentChange 附带调用来源
         diagCapLog("enqueue", if (contentChange) " contentChange=true" else " contentChange=false")
-        if (contentChange) { markContentChanged();backgroundCadence.event(SystemClock.uptimeMillis()) }
-        // 存量变化节流（KEY_BG_CAPTURE_MIN_INTERVAL_MS，0=不节流）：仅内容变化路径生效，周期/强制路径不过此门
-        if (contentChange) {
-            val minInterval = bgCaptureMinIntervalMs()
-            if (minInterval > 0) {
-                val now = SystemClock.uptimeMillis()
-                if (now - lastCaptureTime < minInterval &&
-                    !fastCaptureStartup(now)) return
-                lastCaptureTime = now
-            }
-        }
+        if (contentChange) markContentChanged()
         // 触发抓屏入队 → worker 消费（异步，主线程零阻塞；captureDisplay 由 worker
         // 线程同步执行 [captureSnapshotImmediate]；失败重试重新入队）。
         scheduleElementCaptures()
@@ -14036,8 +14040,19 @@ object BlurDrawHook {
         lastHeadsUpArrivalHost=WeakReference(bgView);lastHeadsUpArrivalAt=now
         headsUpActiveHost = WeakReference(bgView)
         if (captureMode() != Prefs.BG_CAPTURE_MODE_STATIC) {
-            captureEpoch++;screenSnapshot=null;regionSnapshot=null
-            lastSnapshotFingerprint=0;lastRegionSnapshotFingerprint=0
+            captureEpoch++
+            headsUpSfcCache = null
+            headsUpSfcMissAt = 0L
+            if (isolatedNotificationCapture()) {
+                wakeNotificationCapture(bgView)
+                startHeadsUpContinuousCapture()
+                ensureTextForceRefreshLoop()
+                return
+            }
+            screenSnapshot = null
+            regionSnapshot = null
+            lastSnapshotFingerprint = 0
+            lastRegionSnapshotFingerprint = 0
             if (buttonBackdropWorkerDelegate.isInitialized()) buttonBackdropWorker.clear(releaseHardware = false)
         }
         // [doc/spec/50 + spec/51 统一逻辑 + 2026-08-15 用户要求「通知横幅出现立马截一张屏，什么都不等」]
@@ -14143,8 +14158,7 @@ object BlurDrawHook {
 
     /** [2026-08-13 用户要求「通知持续期间必须一直抓屏」+ 2026-08-14 spec/56 + 2026-08-15 恢复 worker +
      *  2026-08-15 主动式持续抓屏 + 2026-08-14 锁屏被动] 启动通知持续期间**不间断**抓屏 worker：heads-up
-     *  活跃期间以 [continuousCaptureIntervalMs]（**默认满速 120Hz ~8ms，静止时 60Hz ~16ms，
-     *  [isMotionActive] 运动判定**，与下拉面板同一套速率）间隔循环 [scheduleElementCaptures]（**force=true**）→
+     *  活跃期间以 [continuousCaptureIntervalMs]（120 Hz 调度目标）间隔循环 [scheduleElementCaptures]（**force=true**）→
      *  **[2026-08-15 恢复 worker] 入队主 worker 队列**（pending 去重 + 单 worker 串行 = 单通道，
      *  captureDisplay 由主 worker 串行执行，本线程零阻塞；恢复 spec/51 单通道收敛）。
      *  worker 线程执行，主线程零阻塞（**[2026-08-14 spec/56] worker 队列停用已回退**：持续抓屏为后台循环
@@ -14185,8 +14199,7 @@ object BlurDrawHook {
 
     /** [2026-08-15 主动式持续抓屏 + 2026-08-14 锁屏被动] 启动面板（下拉通知栏）展开期间**主动持续抓屏**
      *  worker：面板展开（[panelExpansionActive] true，由 [mountPanelExpansion] 的 onExpansionStarted /
-     *  setExpansionHeight>0 置位）期间以 [continuousCaptureIntervalMs]（**默认满速 120Hz ~8ms，
-     *  静止时 60Hz ~16ms，[isMotionActive] 运动判定**）间隔循环 [scheduleElementCaptures]
+     *  setExpansionHeight>0 置位）期间以 [continuousCaptureIntervalMs]（120 Hz 调度目标）间隔循环 [scheduleElementCaptures]
      *  （force=true）→ 入队主 worker 队列（captureDisplay 由主 worker 串行执行，本线程零阻塞；
      *  pending 去重单通道，spec/51 单通道收敛语义）。
      *  **不等事件**——下拉出现立即启动持续抓屏（背景永远最新）；面板收起（setExpansionHeight<=0 置
@@ -14273,8 +14286,107 @@ object BlurDrawHook {
         kickElementCaptureWorker()
     }
 
+    /** A floating notification only needs the strip it can move across. */
+    private fun captureNotificationBackdrop() {
+        if (!screenInteractive || isKeyguardLockedNow() || !Prefs.glassEnabled(api) || isPowerSaveGlassOff() ||
+            SystemClock.uptimeMillis() < captureRetryAtMs) return
+        val headsUp = headsUpActiveHost?.get()?.takeIf { isHeadsUpHostActive() }
+        val banner = simpleBannerActiveHost?.get()?.takeIf { isSimpleBannerHostActive() }
+        if (headsUp == null && banner == null) return
+        if (headsUp != null && resolveHeadsUpSfc()?.isValid != true) return
+        if (banner != null && resolveSimpleBannerSfc()?.isValid != true) return
+        val epoch = captureEpoch
+        if (notificationAwaitingFirstFrame == epoch) return
+        var bottom = 0f
+        var height = 0f
+        for (entry in screenRegionMap.values) {
+            val host = entry.hostViewRef?.get() ?: continue
+            if (host !== headsUp && host !== banner) continue
+            bottom = maxOf(bottom, entry.region.bottom)
+            height = maxOf(height, entry.region.height())
+        }
+        val display = android.content.res.Resources.getSystem().displayMetrics
+        val stripHeight = NotificationCapturePolicy.stripHeight(display.heightPixels,
+            kotlin.math.ceil(bottom).toInt(), kotlin.math.ceil(height).toInt()) ?: return
+        val priorHeight = notificationFrame?.takeIf { it.epoch == epoch }?.background?.region?.bottom?.toInt() ?: 0
+        val captureHeight = if (notificationFullCaptureEpoch == epoch) display.heightPixels
+            else maxOf(priorHeight, stripHeight).coerceAtMost(display.heightPixels)
+        val crop = RectF(0f, 0f, display.widthPixels.toFloat(), captureHeight.toFloat())
+        lastCaptureStartedNanos = System.nanoTime()
+        lastCaptureStartMs = SystemClock.uptimeMillis()
+        lastCaptureScene = epoch
+        val scale = NotificationCapturePolicy.scale(bgCaptureScale())
+        val startup = applyCapturePerformance(epoch, lastCaptureStartMs)
+        val shade = resolveShadeSfc()
+        // Keep a small banner strip on the GPU all the way to paint. Continue
+        // using software frames for other consumers and for full-display fallback.
+        val keepHardware = banner != null && headsUp == null && bannerHardwareCapture &&
+            banner.isHardwareAccelerated && captureHeight < display.heightPixels / 2
+        val preview = if (startup != null) {
+            captureElementBackground(shade, crop, emptyList(), CaptureStartup.previewScale(scale), keepHardware)
+        } else null
+        if (preview == null && startup != null) captureStartup.finishAfterFallback(startup)
+        val background = preview ?: captureElementBackground(shade, crop, emptyList(), scale, keepHardware)
+        recordCaptureRate(epoch, "banner", background)
+        if (background == null) {
+            // Some capture backends reject source crops. Retry full display on the next paced tick.
+            if (captureHeight != display.heightPixels) notificationFullCaptureEpoch = epoch
+            return
+        }
+        if (captureEpoch != epoch || !Prefs.glassEnabled(api) || isPowerSaveGlassOff() ||
+            !isolatedNotificationCapture() || !captureDemandActive()) {
+            background.bitmap.recycle()
+            return
+        }
+        capturePerformance.success(SystemClock.uptimeMillis(), epoch)
+        val previous = notificationFrame
+        val fingerprint = if (background.bitmap.config == Bitmap.Config.HARDWARE) 0
+            else snapshotContentFingerprint(background.bitmap)
+        val unchanged = previous?.epoch == epoch && fingerprint != 0 && fingerprint == previous.fingerprint &&
+            previous.background.region == background.region && sameCaptureSize(previous.background.bitmap, background.bitmap)
+        if (unchanged) {
+            background.bitmap.recycle()
+            return
+        }
+        if (background.bitmap.config != Bitmap.Config.HARDWARE) prebuildLowResChain(background.bitmap)
+        overlayFrameEpochs.publish(background.bitmap, epoch)
+        notificationFrame = NotificationFrame(background, epoch, fingerprint, lastCaptureStartMs)
+        if (banner?.isAttachedToWindow == true) banner.postInvalidateOnAnimation()
+        if (headsUp != null) postInvalidateNotificationHosts(includeBanner = false)
+        if (textContrastEnabled && lastCaptureStartMs - lastBannerContrastRequestMs >= 50L) {
+            lastBannerContrastRequestMs = lastCaptureStartMs
+            runTextContrastScanAsync(background, notificationEpoch = epoch)
+        }
+        logThrottled("notification-capture", Log.DEBUG) {
+            "notification backdrop: ${background.bitmap.width}x${background.bitmap.height}, " +
+                "capture=${SystemClock.uptimeMillis() - lastCaptureStartMs}ms"
+        }
+    }
+
+    private fun recordCaptureRate(epoch: Long, source: String, frame: ElementBackground?) {
+        val now = SystemClock.uptimeMillis()
+        if (captureStatsEpoch != epoch || captureStatsSource != source) {
+            captureStatsSource = source
+            captureStatsEpoch = epoch
+            captureStatsStartMs = lastCaptureStartMs
+            captureStatsAttempts = 0
+            captureStatsSuccess = 0
+        }
+        captureStatsAttempts++
+        if (frame != null) captureStatsSuccess++
+        val elapsed = now - captureStatsStartMs
+        val sampleMs = if (source == "banner") 400L else 1_000L
+        if (elapsed < sampleMs) return
+        Log.i("DG-GlassPerf", "surface=$source target=${GlassRefreshRate.TARGET_HZ} " +
+            "attempts=$captureStatsAttempts successful=$captureStatsSuccess elapsedMs=$elapsed size=${frame?.bitmap?.width}x${frame?.bitmap?.height}")
+        captureStatsStartMs = now
+        captureStatsAttempts = 0
+        captureStatsSuccess = 0
+    }
+
     /** [2026-09-17 需求变更·检查变化] 上一帧整屏快照的内容指纹（0 = 尚无 / 位图不可读）。 */
     private var lastSnapshotFingerprint = 0
+    private val panelBackdropQuality = PanelBackdropQuality()
 
     /** [2026-09-17 需求变更·检查变化] 快照内容指纹：24×24 均匀网格采样像素值滚动散列。
      *
@@ -14329,6 +14441,8 @@ object BlurDrawHook {
             return
         }
         val epochAtStart = captureEpoch
+        // Wait for a verified exclusion rather than feeding the banner back into its own glass.
+        if (isSimpleBannerHostActive() && resolveSimpleBannerSfc()?.isValid != true) return
         // 区域模式：先算活跃瞬态 region 并集；拿不到就清区域快照并退出（整屏快照保持原样）
         val regionBBox = if (regionMode) {
             val bbox = transientRegionBBox()
@@ -14364,33 +14478,26 @@ object BlurDrawHook {
         // 抓（防自采样）；null/invalid（shade 不在渲染）→ 无 exclude 强制抓全屏——快照天然不含 shade（干净），
         // 不再重试/冷却/静默放弃。shade 在渲染但 sfc 短暂 invalid 时轻微自采样，sfc 恢复后 exclude 抓屏覆盖。
         val now = SystemClock.uptimeMillis()
+        lastCaptureStartedNanos = System.nanoTime()
         lastCaptureStartMs = now
         lastCaptureScene = epochAtStart
         val configuredScale = bgCaptureScale()
-        requestStartupRootBoost(now)
-        val performance = readStartupPreferences(now)
-        val startup = if (performance.enabled) captureStartup.take(now) else null
-        val peak = startup?.number == 1
-        val sustained = performance.enabled && startup == null && capturePerformance.claimRenewal(now, epochAtStart)
-        if (peak || sustained) systemUiContext()?.let { context ->
-            val active = {
-                epochAtStart == captureEpoch && captureDemandActive() && !isPowerSaveGlassOff() &&
-                    captureMode() != Prefs.BG_CAPTURE_MODE_STATIC
-            }
-            captureGpuHint.request(context, if (peak) android.os.Process.myTid() else null, active)
-            if (sustained && performance.rootBoost) {
-                com.coloros16.liquidglass.root.RootGpuBoost.request(context, peak = false, active)
-            }
-        }
+        val samplePanel = regionBBox == null && panelExpansionActive &&
+            visibleCaptureHost(shadeRootViewCache) && configuredScale > PanelBackdropQuality.SAMPLE_SCALE
+        if (!samplePanel || screenSnapshot == null) panelBackdropQuality.reset()
+        val captureScale = if (samplePanel) PanelBackdropQuality.SAMPLE_SCALE else configuredScale
+        val startup = applyCapturePerformance(epochAtStart, now)
         val region = regionBBox ?: android.content.res.Resources.getSystem().displayMetrics.let {
             RectF(0f, 0f, it.widthPixels.toFloat(), it.heightPixels.toFloat())
         }
         val preview = if (startup != null) {
-            captureElementBackground(shade, region, cloudLayers, CaptureStartup.previewScale(configuredScale))
+            captureElementBackground(shade, region, cloudLayers, minOf(captureScale, CaptureStartup.previewScale(configuredScale)))
         } else null
         if (preview == null && startup != null) captureStartup.finishAfterFallback(startup)
-        val bg = preview ?: captureElementBackground(shade, region, cloudLayers, configuredScale)
-        if (bg != null) {
+        val sample = preview ?: captureElementBackground(shade, region, cloudLayers, captureScale)
+        recordCaptureRate(epochAtStart, "window", sample)
+        if (sample != null) {
+            var bg: ElementBackground = sample
             if (!captureDemandActive() || epochAtStart != captureEpoch) { bg.bitmap.recycle(); return }
             capturePerformance.success(SystemClock.uptimeMillis(), epochAtStart)
             if (preview != null) {
@@ -14404,10 +14511,10 @@ object BlurDrawHook {
             if (regionBBox != null) {
                 // 区域快照用独立指纹比对：内容未变丢弃本帧，不驱动重绘
                 val regionFp = snapshotContentFingerprint(bg.bitmap)
-                backgroundCadence.observe(SystemClock.uptimeMillis(), regionFp==0 || regionFp!=lastRegionSnapshotFingerprint)
                 val previous = regionSnapshot
                 if (regionFp != 0 && regionFp == lastRegionSnapshotFingerprint &&
-                    previous?.region == bg.region && sameCaptureSize(previous.bitmap, bg.bitmap)) {
+                    previous?.region == bg.region && overlayFrameEpochs.accepts(previous.bitmap, epochAtStart) &&
+                    sameCaptureSize(previous.bitmap, bg.bitmap)) {
                     logThrottled("region-snapshot-unchanged", Log.DEBUG) {
                         "bg-element: region snapshot unchanged, frame dropped"
                     }
@@ -14416,6 +14523,7 @@ object BlurDrawHook {
                 }
                 lastRegionSnapshotFingerprint = regionFp
                 // Dense prepared inputs bypass raw multi-scale tiers; build those only for legacy raw paths.
+                prebuildLowResChain(bg.bitmap)
                 overlayFrameEpochs.publish(bg.bitmap, epochAtStart)
                 regionSnapshot = bg
                 logThrottled("region-snapshot-captured", Log.INFO) {
@@ -14441,10 +14549,33 @@ object BlurDrawHook {
             // 用户要求：「改成检查变化」。代价 = 576 次 getPixel（<1ms，worker 线程），
             // 远小于一次 captureDisplay（20-50ms）。
             // fp==0 = 位图不可读（硬件位图等）→ 按「有变化」处理，保证不错过更新。
-            val fp = snapshotContentFingerprint(bg.bitmap)
-            backgroundCadence.observe(SystemClock.uptimeMillis(), fp==0 || fp!=lastSnapshotFingerprint)
-            if (fp != 0 && fp == lastSnapshotFingerprint &&
-                sameCaptureSize(screenSnapshot?.bitmap, bg.bitmap)) {
+            var fp = snapshotContentFingerprint(bg.bitmap)
+            if (samplePanel && preview == null) {
+                when (panelBackdropQuality.observe(epochAtStart, configuredScale, fp, SystemClock.uptimeMillis())) {
+                    PanelBackdropQuality.Action.KEEP -> {
+                        bg.bitmap.recycle()
+                        return
+                    }
+                    PanelBackdropQuality.Action.SHARPEN -> {
+                        val sharp = captureElementBackground(shade, region, cloudLayers, configuredScale)
+                        val usable = sharp != null && epochAtStart == captureEpoch && captureDemandActive()
+                        panelBackdropQuality.finishSharpen(SystemClock.uptimeMillis(), usable)
+                        if (usable && sharp != null) {
+                            bg.bitmap.recycle()
+                            bg = sharp
+                            fp = snapshotContentFingerprint(bg.bitmap)
+                        } else {
+                            sharp?.bitmap?.recycle()
+                            bg.bitmap.recycle()
+                            return
+                        }
+                    }
+                    PanelBackdropQuality.Action.PUBLISH -> Unit
+                }
+            }
+            val previous = screenSnapshot
+            if (fp != 0 && fp == lastSnapshotFingerprint && previous != null &&
+                overlayFrameEpochs.accepts(previous.bitmap, epochAtStart) && sameCaptureSize(previous.bitmap, bg.bitmap)) {
                 logThrottled("snapshot-unchanged", Log.DEBUG) {
                     "bg-element: snapshot unchanged, frame dropped (no invalidate)"
                 }
@@ -14455,6 +14586,7 @@ object BlurDrawHook {
             lastSnapshotFingerprint = fp
             // [spec/127 多尺度源] 帧发布链预构建 1/16 降采样档（worker 线程，渲染线程只取引用）
             // Dense prepared inputs bypass raw multi-scale tiers; build those only for legacy raw paths.
+            prebuildLowResChain(bg.bitmap)
             overlayFrameEpochs.publish(bg.bitmap, epochAtStart)
             screenSnapshot = bg
             RuntimeDiagnostics.mark("source", "成功取得系统背景缓冲")
@@ -14479,6 +14611,25 @@ object BlurDrawHook {
         }
     }
 
+    private fun applyCapturePerformance(epoch: Long, now: Long): CaptureStartup.Frame? {
+        requestStartupRootBoost(now)
+        val performance = readStartupPreferences(now)
+        val startup = if (performance.enabled) captureStartup.take(now) else null
+        val peak = startup?.number == 1
+        val sustained = performance.enabled && startup == null && capturePerformance.claimRenewal(now, epoch)
+        if (peak || sustained) systemUiContext()?.let { context ->
+            val active = {
+                epoch == captureEpoch && captureDemandActive() && !isPowerSaveGlassOff() &&
+                    captureMode() != Prefs.BG_CAPTURE_MODE_STATIC
+            }
+            captureGpuHint.request(context, if (peak) android.os.Process.myTid() else null, active)
+            if (sustained && performance.rootBoost) {
+                com.coloros16.liquidglass.root.RootGpuBoost.request(context, peak = false, active)
+            }
+        }
+        return startup
+    }
+
     /** Delay the retry without occupying the serial capture worker or carrying it to a new scene. */
     private fun scheduleCaptureRetry(delayMs: Long) {
         val request = CaptureRetry(captureEpoch, SystemClock.uptimeMillis() + delayMs)
@@ -14500,18 +14651,28 @@ object BlurDrawHook {
     /** [2026-08-14 spec/56] 快照就绪后的文字亮度全图扫描拆后台单飞执行（原 worker 内联：
      *  updateQsBrightness 2.6MB getPixels + resampleAllTextContrast）。主线程直接抓屏时同步做会卡 ANR；
      *  单飞防并发扫描。 */
-    private fun runTextContrastScanAsync(bg: ElementBackground) {
+    private fun runTextContrastScanAsync(bg: ElementBackground, notificationEpoch: Long? = null) {
         // [doc/spec/108 M4] CAS 单飞：check-then-set 在「worker + motionReset 补算」两路并发时会双双通过
         if (!textScanRunning.compareAndSet(false, true)) return
         try {
             contrastExecutor.execute { safeModuleTask {
                 safeModuleTask { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) }
                 try {
-                    updateQsBrightness(bg)
+                    if (notificationEpoch == null) updateQsBrightness(bg)
+                    else publishNotificationContrast(bg, notificationEpoch)
                     mainHandler().post { safeModuleTask {
                         if (screenInteractive) {
-                            if (textContrastEnabled) resampleAllTextContrast()
-                            qsIconContrastRenderer.invalidateTracked()
+                            if (notificationEpoch == null) {
+                                if (textContrastEnabled) resampleAllTextContrast()
+                                qsIconContrastRenderer.invalidateTracked()
+                            } else if (textContrastEnabled && notificationEpoch == captureEpoch && isolatedNotificationCapture()) {
+                                val headsUpRoot = headsUpActiveHost?.get()?.rootView
+                                val bannerRoot = simpleBannerActiveHost?.get()?.rootView
+                                for (textView in textContrastCache.keys.toList()) {
+                                    if (textView.rootView === headsUpRoot || textView.rootView === bannerRoot)
+                                        maybeResampleTextContrast(textView)
+                                }
+                            }
                         }
                     } }
                 } catch (t: Throwable) {
@@ -14523,6 +14684,24 @@ object BlurDrawHook {
         } catch (t: Throwable) {
             textScanRunning.set(false)
             Lg.e(TAG, "bg-element: spawn text contrast scan thread failed", t)
+        }
+    }
+
+    private fun publishNotificationContrast(bg: ElementBackground, epoch: Long) = synchronized(qsPixelBufLock) {
+        if (epoch == captureEpoch && isolatedNotificationCapture()) {
+            val bitmap = if (bg.bitmap.config == Bitmap.Config.HARDWARE) {
+                bg.bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return@synchronized
+            } else bg.bitmap
+            try {
+                val w = bitmap.width
+                val h = bitmap.height
+                val pixels = qsPixelBuf?.takeIf { it.size >= w * h } ?: IntArray(w * h).also { qsPixelBuf = it }
+                bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+                notificationContrastFrame = epoch to LocalContrastFrame(
+                    BackgroundContrastMap.fromPixels(pixels, w, h), RectF(bg.region), SystemClock.uptimeMillis())
+            } finally {
+                if (bitmap !== bg.bitmap) bitmap.recycle()
+            }
         }
     }
 
@@ -14595,16 +14774,7 @@ object BlurDrawHook {
                 captureInFlightIds.add(id)
                 try {
                     // All event/timer channels share this admission limit.
-                    if (awaitCaptureSlot()) {
-                        val previousStart = lastCaptureStartMs
-                        try {
-                            captureOnScheduledWorker(id)
-                        } finally {
-                            if (lastCaptureStartMs != previousStart) {
-                                lastCaptureCostMs = SystemClock.uptimeMillis() - lastCaptureStartMs
-                            }
-                        }
-                    }
+                    if (awaitCaptureSlot()) captureOnScheduledWorker(id)
                 } finally {
                     captureInFlightIds.remove(id)
                 }
@@ -14662,7 +14832,8 @@ object BlurDrawHook {
             }
         }
         try {
-            captureSnapshotImmediate("worker", regionMode = id == REGION_SNAPSHOT_ID)
+            if (isolatedNotificationCapture()) captureNotificationBackdrop()
+            else captureSnapshotImmediate("worker", regionMode = id == REGION_SNAPSHOT_ID)
         } finally {
             if (original != null && original != preferred) {
                 runCatching { android.os.Process.setThreadPriority(original) }
@@ -14834,6 +15005,22 @@ object BlurDrawHook {
 
     /** [worker → 主线程] 新元素背景就绪且存在回退标记时，主线程 invalidate 宿主强制重录重试玻璃。 */
     private val hostPostPending = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val notificationPostPending = java.util.concurrent.atomic.AtomicBoolean(false)
+    private fun postInvalidateNotificationHosts(includeBanner: Boolean = true) {
+        if (!notificationPostPending.compareAndSet(false, true)) return
+        safeModuleTask {
+            if (!mainHandler().post {
+                notificationPostPending.set(false)
+                safeModuleTask {
+                    if (screenInteractive && !isKeyguardLockedNow()) {
+                        headsUpActiveHost?.get()?.takeIf(::visibleCaptureHost)?.invalidate()
+                        if (includeBanner) simpleBannerActiveHost?.get()?.takeIf(::visibleCaptureHost)?.invalidate()
+                    }
+                }
+            }) notificationPostPending.set(false)
+        }.also { if (!it) notificationPostPending.set(false) }
+    }
+
     private fun postInvalidateHosts() {
         if ((!screenInteractive && !isKeyguardLockedNow()) || !hostPostPending.compareAndSet(false, true)) return
         safeModuleTask {
@@ -14917,6 +15104,12 @@ object BlurDrawHook {
     @Synchronized
     private fun resolveHeadsUpSfc(): SurfaceControl? {
         headsUpSfcCache?.let { if (it.isValid) return it }
+        headsUpActiveHost?.get()?.takeIf { it.isAttachedToWindow }?.let { host ->
+            reflectViewRootSurfaceControl(host.rootView)?.takeIf { it.isValid }?.let {
+                headsUpSfcCache = it
+                return it
+            }
+        }
         // [2026-08-13 captureDisplay 开始延迟优化] 负缓存：无 heads-up 遍历失败后 [HEADS_UP_SFC_NEG_CACHE_MS]
         // 内直接返回 null，不重复遍历 registeredHostViews（每宿主一次窗口类型反射 = 每次抓屏额外开销）。
         // 新宿主登记（registerHostView）清零 → 通知出现时立即重新解析。
@@ -15407,7 +15600,8 @@ object BlurDrawHook {
      * 2. 兜底：反射 `IWindowManager.captureDisplay`（旧路径，通道未就绪/解析失败时用）。
      */
     private fun captureElementBackground(shade: SurfaceControl?, region: RectF,
-                                         cloudLayers: List<SurfaceControl>, scale: Float): ElementBackground? {
+                                         cloudLayers: List<SurfaceControl>, scale: Float,
+                                         keepHardware: Boolean = false): ElementBackground? {
         if (!captureDemandActive()) return null
         // sourceCrop 必须落在显示范围内（MetaBall 扩张/动画中 region 可能含屏外边缘），clamp 兜底
         val dm = android.content.res.Resources.getSystem().displayMetrics
@@ -15432,14 +15626,15 @@ object BlurDrawHook {
             // 任何失败返回 null → 自动落到下面的旧路径（兜底铁律）。
             val newExcludes = collectExcludes(shade, cloudLayers)
             if (!captureDemandActive()) return null
+            val capturedAtNanos = System.nanoTime()
             val viaToken = DisplayRootChannel.captureViaDisplayToken(
-                systemUiContext(), crop, scale, newExcludes.toTypedArray()
+                systemUiContext(), crop, scale, newExcludes.toTypedArray(), keepHardware = keepHardware
             )
             if (viaToken != null) {
                 logThrottled("capture-display-token-ok", Log.INFO) {
                     "bg-element: captureDisplay(token) ok ${viaToken.width}x${viaToken.height} crop=$crop (${scale}x, excl=${newExcludes.size})"
                 }
-                return ElementBackground(viaToken, region)
+                return ElementBackground(viaToken, region, capturedAtNanos)
             }
 
             val wmBinder = hostForName("android.os.ServiceManager")
@@ -15533,7 +15728,7 @@ object BlurDrawHook {
                                                     // [spec/59 追加 2026-08-14 诊断] captureDisplay Binder 阻塞告警（根因候选 B）：
                                                     // start→ok 超 500ms = SF 端忙/同步 Binder 阻塞（worker 卡住期间入队积压 = 竞态窗口）
                                                     if (capElapsed > 500) diagWorkerLog("capture-slow", " elapsed=${capElapsed}ms crop=$crop")
-                                                    ElementBackground(copy, region)
+                                                    ElementBackground(copy, region, capturedAtNanos)
                                                 }
                                             } finally {
                                                 // wrap 出的硬件位图用完即回收（像素已 copy 独立）

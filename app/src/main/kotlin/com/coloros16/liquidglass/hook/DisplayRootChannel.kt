@@ -164,17 +164,17 @@ object DisplayRootChannel {
      * **零 WMS Binder、零 `WindowManager: captureDisplay` 记账日志。**
      * 失败返回 null（调用方回退旧路径）。
      *
-     * 返回的是**自有软件位图**（wrap + copy 后已 close hw），调用方负责 recycle。
+     * The wrapped Bitmap owns a reference after the raw capture buffer is closed.
      */
     fun captureViaDisplayToken(
         ctx: Context?,
         crop: Rect,
         frameScale: Float,
         excludes: Array<SurfaceControl>,
+        keepHardware: Boolean = false,
     ): Bitmap? {
         val token = displayToken(ctx) ?: return null
         return try {
-            val dm = android.content.res.Resources.getSystem().displayMetrics
             val builderCls = hostForName("android.window.ScreenCapture\$DisplayCaptureArgs\$Builder", ctx)
             val baseBuilderCls = hostForName("android.window.ScreenCapture\$CaptureArgs\$Builder", ctx)
             val argsCls = hostForName("android.window.ScreenCapture\$DisplayCaptureArgs", ctx)
@@ -187,9 +187,9 @@ object DisplayRootChannel {
             // ⚠️ `DisplayCaptureArgs` 的输出尺寸由 `setSize()` 决定，**不是 `setFrameScale`** ——
             // 真机实测：只设 `setFrameScale(0.25)` 时仍返回 1440x3168 全分辨率，
             // 每次抓屏要 wrap+copy 一张 18MB 位图（旧路径同参数只有 1.1MB），高频抓屏下 GC 压力大。
-            // 故这里直接给缩放后的尺寸；`frameScale` 保持默认 1.0，避免二次缩放。
-            val outW = (dm.widthPixels * frameScale).toInt().coerceAtLeast(1)
-            val outH = (dm.heightPixels * frameScale).toInt().coerceAtLeast(1)
+            // 输出尺寸按实际裁剪区域缩放（顶部横幅只分配条带）；`frameScale` 保持默认 1.0，避免二次缩放。
+            val outW = (crop.width() * frameScale).toInt().coerceAtLeast(1)
+            val outH = (crop.height() * frameScale).toInt().coerceAtLeast(1)
             builderCls.getMethod(
                 "setSize", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType
             ).invoke(builder, outW, outH)
@@ -200,11 +200,11 @@ object DisplayRootChannel {
                 .invoke(null, args) ?: return null
             val hb = shot.javaClass.getMethod("getHardwareBuffer").invoke(shot) as? HardwareBuffer
                 ?: return null
-            // 取到 buffer 后立刻 wrap+copy 出自有软件位图，再关掉 hb（避免泄漏）。
             val bitmap = try {
                 val colorSpace = shot.javaClass.getMethod("getColorSpace").invoke(shot) as? android.graphics.ColorSpace
                 val wrapped = Bitmap.wrapHardwareBuffer(hb, colorSpace) ?: return null
-                try { wrapped.copy(Bitmap.Config.ARGB_8888, false) } finally { wrapped.recycle() }
+                if (keepHardware) wrapped
+                else try { wrapped.copy(Bitmap.Config.ARGB_8888, false) } finally { wrapped.recycle() }
             } finally { hb.close() }
             // 不打成功日志：本函数在抓屏热路径上（面板拖动期每秒数十次），由调用方按需节流记录。
             bitmap

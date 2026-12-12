@@ -15,6 +15,10 @@ object ButtonBackdropBlur {
     fun materialSigma(radius: Float, polished: Boolean): Float =
         if (!radius.isFinite() || radius <= 0f) 0f else radius * (if (polished) .60f else 1f) * .80f
 
+    /** Convert a native Gaussian sigma to the live material's blur-radius control. */
+    fun liveRadius(sigma: Float, polished: Boolean): Float =
+        if (sigma.isFinite() && sigma > 0f) sigma / materialSigma(1f, polished) else 0f
+
     /** Preserve capture density; only cap exceptional images to 1M pixels / 2048px longest edge. */
     fun workingSize(w: Int, h: Int, screenW: Float, screenH: Float, radius: Float): IntArray {
         require(w > 0 && h > 0 && screenW > 0 && screenH > 0)
